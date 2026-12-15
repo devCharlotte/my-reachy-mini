@@ -1,9 +1,90 @@
-<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Reachy Mini Healthcare</title><style>body{font:16px system-ui;background:#edf2f5;color:#243344;margin:0}main{max-width:900px;margin:auto;padding:32px}section{background:white;border-radius:20px;padding:24px;margin:16px 0}button,input{padding:10px;margin:5px;border:1px solid #b9c7d1;border-radius:8px}button{cursor:pointer;background:#e4f1ef}svg{width:260px;max-width:100%}video{width:320px;max-width:100%;border-radius:12px}#robot{transition:transform .5s;transform-origin:150px 150px}.alert{transform:rotate(-9deg)}small{color:#536575}</style><main><h1>Reachy Mini · Healthcare Assistant</h1><p>개인화된 생활 건강관리 프로토타입 · 실제 로봇 미연결</p><section><svg viewBox="0 0 300 270" aria-label="Reachy Mini inspired virtual robot"><ellipse cx="150" cy="247" rx="90" ry="12" fill="#dce4e9"/><rect x="98" y="164" width="104" height="77" rx="32" fill="#d8e0e5"/><g id="robot"><path d="M100 65L76 18M200 65L224 18" stroke="#62717d" stroke-width="7" stroke-linecap="round"/><circle cx="76" cy="18" r="8" fill="#91c9c4"/><circle cx="224" cy="18" r="8" fill="#91c9c4"/><rect x="48" y="60" width="204" height="116" rx="54" fill="#f4f6f7" stroke="#a9b7c1" stroke-width="3"/><circle cx="110" cy="113" r="26" fill="#26343e"/><circle cx="190" cy="113" r="26" fill="#26343e"/><circle cx="103" cy="106" r="7" fill="white"/><circle cx="183" cy="106" r="7" fill="white"/></g></svg><h2 id="message" aria-live="polite">안녕하세요! 오늘도 건강하게 연구해요.</h2><button id="start">카메라 시작</button><button id="stop">카메라 종료</button><button id="demo">스트레칭 알림 체험</button><button id="reset">착석 타이머 초기화</button><p id="status">카메라 미연결</p><video id="video" autoplay playsinline muted></video><p>연속 착석 추정: <span id="elapsed">0</span>초</p><label>알림 간격(분) <input id="interval" type="number" min="1" value="50"></label><p><small>카메라 기반 자세 추정은 휴리스틱이며 의료적 판단이 아닙니다. 영상은 저장하거나 서버로 전송하지 않습니다.</small></p></section><section><h2>생활 일정</h2><input id="time" type="time"><input id="task" placeholder="수분 섭취, 복약 등"><button id="add">알림 추가</button><ul id="tasks"></ul><small>일정은 현재 탭에서만 유지됩니다. 복약 알림은 사용자가 입력한 일정만 안내합니다.</small></section></main><script type="module">
-const $=id=>document.getElementById(id);let stream,detector,active=false,seated=0,last=performance.now(),bad=0,notified=false,items=[],busy=false;
-function say(t){$('message').textContent=t;$('robot').classList.add('alert');setTimeout(()=>$('robot').classList.remove('alert'),1500);if('speechSynthesis'in window){speechSynthesis.cancel();let u=new SpeechSynthesisUtterance(t);u.lang='ko-KR';speechSynthesis.speak(u)}}
-$('demo').onclick=()=>say('잠시 일어나 스트레칭을 해보세요.');$('reset').onclick=()=>{seated=0;notified=false;};
-$('start').onclick=async()=>{if(active||busy)return;busy=true;try{stream=await navigator.mediaDevices.getUserMedia({video:true});$('video').srcObject=stream;await $('video').play();const {FilesetResolver,PoseLandmarker}=await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.22/+esm');const files=await FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.22/wasm');detector=await PoseLandmarker.createFromOptions(files,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task'},runningMode:'VIDEO'});active=true;last=performance.now();$('status').textContent='자세 추정 실행 중';}catch(e){stream?.getTracks().forEach(t=>t.stop());$('status').textContent='카메라 또는 모델 초기화 실패: '+e.message;}finally{busy=false;}};
-$('stop').onclick=()=>{active=false;stream?.getTracks().forEach(t=>t.stop());detector?.close();detector=null;$('video').srcObject=null;$('status').textContent='카메라 종료';};
-setInterval(()=>{let now=performance.now(),dt=Math.min((now-last)/1000,1);last=now;if(!active||$('video').readyState<2)return;try{let p=detector.detectForVideo($('video'),now).landmarks[0];if(!p||[0,11,12,23,24,25,26].some(i=>(p[i].visibility??0)<.5)){$('status').textContent='상체와 다리가 보이도록 카메라를 조정하세요';bad=0;return;}let sy=(p[11].y+p[12].y)/2,hy=(p[23].y+p[24].y)/2,ky=(p[25].y+p[26].y)/2;let sitting=Math.abs(ky-hy)<Math.abs(hy-sy)*.65;let tilt=Math.abs(p[0].x-(p[11].x+p[12].x)/2)>Math.abs(p[11].x-p[12].x)*.25;$('status').textContent=sitting?'착석 추정':'비착석 추정';if(sitting){seated+=dt;bad=tilt?bad+dt:0;if(bad>15){say('머리와 어깨의 위치를 편안하게 조정해 보세요.');bad=0;}if(!notified&&seated>=Math.max(1,Number($('interval').value)||50)*60){say('잠시 일어나 스트레칭을 해보세요.');notified=true;}}else{seated=0;bad=0;notified=false;}$('elapsed').textContent=Math.floor(seated);}catch(e){$('status').textContent=e.message;}},250);
-$('add').onclick=()=>{if(!$('time').value||!$('task').value.trim())return;let item={time:$('time').value,task:$('task').value,done:''};items.push(item);let li=document.createElement('li');li.textContent=item.time+' · '+item.task;$('tasks').append(li);};setInterval(()=>{let d=new Date(),t=d.toTimeString().slice(0,5),day=d.toDateString();for(let i of items)if(i.time===t&&i.done!==day){i.done=day;say(i.task+' 시간입니다.');}},1000);
-</script></html>
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reachy Mini · 나의 데스크</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.mjs"></script>
+</head>
+<body>
+<header><div class="wrap row">
+  <div class="brand"><svg viewBox="0 0 46 42" width="43" aria-hidden="true"><path d="M14 15 8 5m24 10 6-10" stroke="#322c2b" stroke-width="3" stroke-linecap="round"/><rect x="2" y="10" width="42" height="29" rx="13" fill="#ff7847"/><g fill="#352c28"><circle cx="15" cy="24" r="5"/><circle cx="31" cy="24" r="5"/></g></svg>Reachy Mini</div>
+  <time id="clock"></time>
+  <button id="voice" aria-pressed="true"><i data-icon="sound"></i><span>음성 켜짐</span></button>
+</div></header>
+<main class="wrap">
+  <div class="layout">
+    <section class="stage" aria-label="가상 리치 미니">
+      <div class="bubble" aria-live="polite" id="message">안녕하세요! 오늘도 함께 집중해 볼까요?</div>
+      <div id="robot" role="img" aria-label="책상 위의 가상 리치 미니"></div>
+      <div class="try">
+        <button data-event="posture"><i data-icon="person"></i>자세 확인</button>
+        <button data-event="stretch"><i data-icon="stretch"></i>스트레칭</button>
+        <button data-event="water"><i data-icon="water"></i>물 마시기</button>
+        <button id="talk" aria-label="말 걸기" title="말 걸기"><i data-icon="mic"></i>말 걸기</button>
+      </div>
+    </section>
+    <aside>
+      <section class="card timer">
+        <div class="row"><h2><i data-icon="timer"></i>집중 타이머</h2>
+          <select id="duration" aria-label="집중 시간"><option>10분</option><option>25분</option><option>30분</option><option selected>50분</option><option>60분</option><option>90분</option><option>1분</option></select>
+        </div>
+        <div class="dial">
+          <svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="93" stroke="#f1ece7"/><circle id="ring" cx="100" cy="100" r="93" pathLength="100" stroke-dasharray="100" stroke-linecap="round" stroke="#fc7845"/></svg>
+          <div><b id="count">50:00</b><small id="timerState">휴식 알림까지</small></div>
+        </div>
+        <div class="options">
+          <label><input type="checkbox" id="repeat" checked>반복 알림</label>
+          <label><input type="checkbox" id="bell" checked>알림음</label>
+        </div>
+        <div class="row"><button class="primary" id="start"><i data-icon="play"></i>집중 시작</button>
+          <button id="reset" aria-label="타이머 초기화" title="타이머 초기화"><i data-icon="reset"></i></button></div>
+      </section>
+      <section class="card camera">
+        <div class="row"><h2><i data-icon="cam"></i>자세 모니터링</h2><small class="pill" id="mode">꺼짐</small></div>
+        <p id="status" role="status">카메라로 머리와 어깨의 위치 변화를 살펴봐요.</p>
+        <video id="video" hidden autoplay muted playsinline></video>
+        <div class="row"><button id="camera"><i data-icon="video"></i>카메라 켜기</button><button id="cal" hidden>다시 보정</button></div>
+      </section>
+    </aside>
+  </div>
+  <section class="card schedule">
+    <div class="row"><h2><i data-icon="calendar"></i>하루 일정</h2>
+      <button id="sheet"><i data-icon="sheet"></i>Google 시트</button>
+      <button id="upload"><i data-icon="import"></i>CSV · Excel</button><input hidden type="file" accept=".xlsx,.csv" id="file">
+      <button class="dark" id="add"><i data-icon="plus"></i>일정 추가</button></div>
+    <div id="syncBar" hidden class="row"><small id="syncState" role="status"></small><button id="syncNow">새로고침</button><button id="unlink">연결 끊기</button></div>
+    <div id="list"></div>
+    <p id="feedback" role="status"></p>
+    <small>매일 같은 시각에 이 탭에서 알립니다. 새로고침하면 일정이 지워집니다. <a href="sample.csv" download>CSV 양식</a></small>
+  </section>
+  <footer class="row"><small>가상 로봇 · 생활 습관 안내용이며 의료 진단이나 필수 복약 알림에는 적합하지 않습니다.</small>
+    <button id="export" disabled title="영상, 시각, 일정 내용을 제외한 동작 이름만 저장합니다."><i data-icon="download"></i>동작 기록 저장</button>
+  </footer>
+</main>
+<dialog id="editor"><form id="form">
+  <div class="row"><h2>일정 추가</h2><button id="cancel" type="button" aria-label="닫기"><i data-icon="x"></i></button></div>
+  <label>매일 알릴 시간<input type="time" id="time" required></label>
+  <label>일정 이름<input id="title" required maxlength="40" placeholder="예: 점심 식사, 복약 확인"></label>
+  <button class="primary" type="submit">저장</button>
+</form></dialog>
+<dialog id="googleDialog">
+  <div class="row"><h2>Google 시트 연결</h2><button id="closeGoogle" aria-label="닫기"><i data-icon="x"></i></button></div>
+  <p>A열에는 시간(예: 09:30), B열에는 일정 이름을 넣으세요. 연결 중 5분마다 읽어 옵니다.</p>
+  <form id="connectForm">
+    <label>Google 시트 주소<input id="sheetUrl" type="url" required placeholder="https://docs.google.com/spreadsheets/d/…"></label>
+    <label>탭 이름<input id="sheetTab" placeholder="비워 두면 첫 번째 탭"></label>
+    <label>웹 OAuth 클라이언트 ID<input id="clientId" autocomplete="off" placeholder="….apps.googleusercontent.com"></label>
+    <p>일반 시트는 Google 로그인과 시트 읽기 권한이 필요합니다. 이미 공개된 CSV 게시 주소는 로그인 없이 사용할 수 있어요. 개인 일정은 공개하지 마세요.</p>
+    <button class="primary">읽기 전용으로 연결</button>
+  </form>
+  <details><summary>로그인 없이 셀 붙여넣기</summary>
+    <p>Google 시트의 A·B열을 복사해 한 번만 가져옵니다.</p>
+    <textarea id="cells" aria-label="일정 붙여넣기" rows="4"></textarea>
+    <button id="paste">일정 가져오기</button>
+  </details>
+  <p id="sheetError" role="alert"></p>
+</dialog>
+</body></html>

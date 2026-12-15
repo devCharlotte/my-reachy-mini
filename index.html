@@ -1,0 +1,1619 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reachy Mini · 나의 데스크</title>
+<link rel="icon" href="data:,">
+<style>
+* {
+  box-sizing: border-box;
+}
+
+:root {
+  color: #302c29;
+  background: #f8f7f4;
+  font: 15px/1.55 "Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+  letter-spacing: -.025em;
+  --orange: #ff7744;
+  --edge: #eae6e1;
+}
+
+body,h2,p {
+  margin: 0;
+}
+
+button,select,input {
+  font: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+}
+
+button,select,.brand,h2,.row,.try {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+button,select {
+  border: 1px solid var(--edge);
+  background: white;
+  border-radius: 13px;
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 14px;
+  justify-content: center;
+  white-space: nowrap;
+  padding: 10px 15px;
+  transition: background .2s,transform .2s;
+}
+
+button:enabled:hover,select:enabled:hover {
+  background: #fff4eb;
+  transform: translateY(-1px);
+}
+
+button:active {
+  transform:scale(.97)
+}
+
+button:disabled {
+  opacity: .55;
+  cursor: default;
+}
+
+[hidden] {
+  display: none!important;
+}
+
+svg {
+  display: block;
+  flex-shrink: 0;
+}
+
+button svg {
+  width: 18px;
+  height: 18px;
+}
+
+.wrap {
+  width: min(1104px,92%);
+  margin: auto;
+}
+
+header {
+  background: white;
+  border-bottom: 1px solid var(--edge);
+  margin-bottom: 30px;
+}
+
+header .row {
+  height: 79px;
+}
+
+.brand {
+  font: 750 24px Arial,sans-serif;
+  letter-spacing: -1.1px;
+  margin-right: auto;
+}
+
+time {
+  font-size: 14px;
+  color: #716962;
+  font-variant-numeric: tabular-nums;
+  margin-right: 13px;
+}
+
+#voice {
+  border-radius: 24px;
+  padding: 9px 16px;
+  font-size: 13px;
+}
+
+#voice[aria-pressed=true] {
+  background: #fff0e8;
+  color: #ad421c;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: 1.83fr 1fr;
+  gap: 22px;
+}
+
+.stage,.card {
+  border: 1px solid var(--edge);
+  border-radius: 26px;
+  box-shadow: 0 3px 9px #43250804;
+}
+
+.stage {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: linear-gradient(140deg,#fff1dc,#f8d3ac 80%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  border-color: #eedcca;
+  min-height: 578px;
+}
+
+#robot {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+}
+
+#robot>svg {
+  width: 100%;
+  height: 100%;
+}
+
+.bubble {
+  font-size: clamp(16px,1.45vw,20px);
+  font-weight: 650;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  text-align: center;
+  max-width: 90%;
+  background: #fffefa;
+  position: relative;
+  margin-top: 6%;
+  padding: 16px 25px;
+  border-radius: 23px;
+  box-shadow: 0 6px 17px #93452012;
+}
+
+.bubble:after {
+  content: "";
+  width: 19px;
+  height: 19px;
+  position: absolute;
+  bottom: -8px;
+  left: calc(50% - 10px);
+  background: inherit;
+  transform: rotate(45deg);
+  border-radius: 3px;
+}
+
+.try {
+  margin-bottom: 5%;
+  gap: 11px;
+}
+
+.try button {
+  border-radius: 40px;
+  padding: 13px 20px;
+  box-shadow: 0 3px 10px #50331914;
+  background: #fffdf9f5;
+  border-color: #fff8f2;
+}
+
+.try button:nth-child(1) svg {
+  color: #488368;
+}
+
+.try button:nth-child(2) svg {
+  color: #e56a35;
+}
+
+.try button:nth-child(3) svg {
+  color: #468dc4;
+}
+
+aside {
+  display: grid;
+  gap: 18px;
+  grid-template-rows: auto 1fr;
+}
+
+.card {
+  padding: 24px 26px;
+  background: white;
+}
+
+h2 {
+  font-size: 18px;
+  letter-spacing: -.045em;
+  margin-right: auto;
+  white-space: nowrap;
+}
+
+h2 svg {
+  width: 22px;
+  color: #534941;
+}
+
+select {
+  border: none;
+  background: #f7f5f2;
+  padding: 6px 10px;
+  border-radius: 10px;
+  font-size: 13px;
+}
+
+.dial {
+  position: relative;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  height: 194px;
+  margin: 17px auto 22px;
+}
+
+.dial svg {
+  position: absolute;
+  height: 100%;
+  transform: rotate(-90deg);
+  stroke-width: 8;
+  fill: none;
+}
+
+.dial b {
+  display: block;
+  font: 600 45px/1.25 Arial;
+  letter-spacing: -2px;
+  font-variant-numeric: tabular-nums;
+}
+
+small,p {
+  font-size: 13px;
+  color: #716a64;
+}
+
+p {
+  font-size: 14px;
+}
+
+.primary,.dark {
+  background: #322e2b;
+  color: white;
+  border: none;
+}
+
+.primary {
+  background: #fe7640;
+  color: #261a12;
+  height: 49px;
+  flex: 1;
+  font-size: 16px;
+  width: 100%;
+}
+
+.primary:enabled:hover {
+  background: #fd8b58;
+}
+
+.dark:enabled:hover {
+  background: #55473f;
+}
+
+#reset {
+  height: 49px;
+  width: 49px;
+  background: #f8f6f3;
+  border: none;
+}
+
+.pill {
+  background: #f5f3ef;
+  padding: 3px 11px;
+  border-radius: 20px;
+  font-size: 12px;
+}
+
+.pill.live {
+  background: #e4f6e9;
+  color: #236e4a;
+}
+
+.camera p {
+  margin: 11px 0 17px;
+  word-break: keep-all;
+}
+
+.camera button {
+  flex: 1;
+  background: #f8f7f4;
+  border: none;
+  height: 43px;
+}
+
+video {
+  width: 100%;
+  max-height: 160px;
+  transform: scaleX(-1);
+  background: #272522;
+  border-radius: 15px;
+  margin-bottom: 10px;
+}
+
+.schedule {
+  margin-top: 22px;
+}
+
+.schedule>.row button {
+  font-size: 13px;
+}
+
+#list {
+  margin: 18px 0 10px;
+}
+
+.empty,.entry {
+  border-radius: 13px;
+  background: #faf9f7;
+  padding: 16px 20px;
+  margin-top: 6px;
+}
+
+.entry span {
+  overflow-wrap: anywhere;
+}
+
+.entry button {
+  padding: 5px;
+  margin-left: auto;
+}
+
+#feedback:not(:empty) {
+  margin: 10px 0;
+  color: #a44125;
+}
+
+a {
+  color: #904826;
+  margin-left: 6px;
+}
+
+footer.row {
+  justify-content: space-between;
+  margin: 15px 0 30px;
+}
+
+footer button {
+  background: none;
+  border: none;
+  color: #5d544b;
+  font-size: 12px;
+  padding: 6px;
+}
+
+dialog {
+  border: none;
+  border-radius: 24px;
+  width: min(390px,94%);
+  padding: 28px;
+  color: inherit;
+}
+
+dialog::backdrop {
+  background: #241a1240;
+  backdrop-filter: blur(5px);
+}
+
+label,input {
+  display: block;
+  width: 100%;
+  margin: 16px 0;
+}
+
+input {
+  padding: 11px;
+  border: 1px solid #ddd;
+  border-radius: 10px;
+  margin-top: 7px;
+}
+
+@media(max-width:960px) {
+  .layout {
+    grid-template-columns: 1.55fr 1fr;
+    gap: 14px;
+  }
+  .card {
+    padding: 20px;
+  }
+  .try button {
+    padding: 11px 14px;
+  }
+  .try {
+    gap: 6px;
+  }
+}
+
+@media(max-width:780px) {
+  header {
+    margin-bottom: 15px;
+  }
+  header .row {
+    height: 65px;
+  }
+  .layout {
+    display: block;
+  }
+  .stage {
+    min-height: 0;
+    height: clamp(430px,99vw,580px);
+  }
+  aside {
+    margin-top: 14px;
+    gap: 14px;
+  }
+  .timer {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+    gap: 14px;
+  }
+  .timer>.row:first-child {
+    grid-column: 1/-1;
+  }
+  .dial {
+    height: 135px;
+    margin: 0;
+  }
+  .dial b {
+    font-size: 31px;
+  }
+  .dial small {
+    font-size: 11px;
+  }
+  .timer>.row:last-child {
+    flex-direction: column;
+  }
+  .primary {
+    flex: auto;
+  }
+  #reset {
+    width: 100%;
+    height: 37px;
+  }
+  footer.row,.schedule>.row {
+    flex-wrap: wrap;
+  }
+  .schedule h2 {
+    width: 100%;
+  }
+  .schedule {
+    margin-top: 14px;
+  }
+  .brand {
+    font-size: 21px;
+  }
+  .bubble {
+    padding: 13px 16px;
+    font-size: 15px;
+  }
+  .try button {
+    padding: 11px 13px;
+    font-size: 13px;
+    gap: 6px;
+  }
+}
+
+@media(max-width:530px) {
+  #clock {
+    display: none;
+  }
+  .try button {
+    padding: 10px;
+    font-size: 12px;
+  }
+  .try svg {
+    width: 15px;
+  }
+  .card {
+    padding: 18px;
+  }
+  .schedule button {
+    flex: auto;
+  }
+  .entry button {
+    flex: 0;
+  }
+  .bubble {
+    font-size: 14px;
+  }
+}
+
+@media(max-width:365px) {
+  .try svg {
+    display: none;
+  }
+  .try button {
+    padding: 9px;
+  }
+  .timer {
+    gap: 6px;
+  }
+  .dial {
+    height: 118px;
+  }
+  #voice {
+    padding: 8px;
+  }
+}
+
+#head {
+  transform-origin: 340px 299px;
+  animation: sway 6s ease-in-out infinite;
+}
+
+#left,#right {
+  transform-origin: 245px 211px;
+  transform: rotate(-16deg);
+}
+
+#right {
+  transform-origin: 435px 211px;
+  transform: rotate(16deg);
+}
+
+@keyframes sway {
+  0%,100% {
+    transform:rotate(-4deg)
+  }
+  50% {
+    transform:translateY(-4px) rotate(2deg)
+  }
+}
+
+@keyframes nod {
+  0%,100% {
+    transform:rotate(-4deg)
+  }
+  45% {
+    transform: translateY(var(--lift, 9px)) rotate(var(--roll, 8deg))
+  }
+  75% {
+    transform:translateY(-6px) rotate(-6deg)
+  }
+}
+
+@keyframes wave {
+  50% {
+    transform:rotate(var(--a))
+  }
+}
+
+#robot[data-event="stretch"] {
+  --lift: -18px;
+  --roll: 0deg;
+}
+
+#robot[data-event="water"] {
+  --roll: -12deg;
+}
+
+#robot[data-event="focus"] {
+  --roll: 1deg;
+}
+
+#robot.active #head {
+  animation: nod 1.5s ease both;
+}
+
+#robot.active #left,#robot.active #right {
+  animation: wave .5s 3;
+  --a: -42deg;
+}
+
+#robot.active #right {
+  --a: 42deg;
+}
+
+@media(prefers-reduced-motion:reduce) {
+  * {
+    animation: none!important;
+    transition: none!important;
+  }
+}
+
+
+#gaze {
+  transform-origin: 340px 320px;
+  transition: transform .32s ease-out;
+}
+
+.options {
+  display: flex;
+  justify-content: center;
+  gap: 22px;
+  margin-bottom: 16px;
+}
+
+.options label, .options input {
+  width: auto;
+  margin: 0;
+  accent-color: #ed6936;
+}
+
+.options label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+#sheet svg {
+  color: #248059;
+}
+
+#talk {
+  background: #342e2a;
+  color: white;
+  border: 1px solid #342e2a;
+}
+
+#googleDialog {
+  width: min(460px, 95%);
+}
+
+#googleDialog p, #googleDialog details, #syncBar {
+  margin-top: 13px;
+}
+
+#googleDialog button.primary {
+  margin-top: 15px;
+}
+
+#sheetError {
+  color: #a53910;
+}
+
+textarea {
+  width: 100%;
+  margin: 9px auto;
+  border-radius: 9px;
+  border: 1px solid #d5cdc3;
+}
+
+summary {
+  cursor: pointer;
+}
+
+#syncBar {
+  flex-wrap: wrap;
+}
+
+#syncState {
+  margin-right: auto;
+}
+
+@media (min-width: 781px) and (max-width: 1000px) {
+  .try button {
+    padding: 11px;
+    font-size: 13px;
+    gap: 5px;
+  }
+}
+
+@media (min-width: 781px) and (max-width: 860px), (max-width: 480px) {
+  .try button {
+    padding: 11px 9px;
+    font-size: 12px;
+  }
+  .try button svg {
+    display: none;
+  }
+}
+
+@media (max-width: 780px) {
+  .timer .options {
+    grid-row: 3;
+    grid-column: 1 / -1;
+    margin: 0;
+  }
+  .schedule > .row {
+    gap: 6px;
+  }
+  .schedule > .row button {
+    font-size: 12px;
+    padding: 9px;
+  }
+}
+
+@media (max-width: 350px) {
+  .try button {
+    padding: 10px 6px;
+  }
+}
+</style>
+<script type="module">
+function features(p, aspect) {
+  const visible = i => p?.[i]?.visibility >= .6 && p[i].x >= 0 && p[i].x <= 1 && p[i].y >= 0 && p[i].y <= 1;
+  if (![0, 11, 12].every(visible)) return null;
+  const width = Math.abs(p[11].x - p[12].x);
+  if (width < .09) return null;
+  const mid = i => (p[i].y + p[i + 1].y)/2;
+  const result = {
+    x: (p[0].x - (p[11].x + p[12].x)/2)/width,
+    y: (mid(11)-p[0].y)/(width*aspect),
+    seated: null
+  };
+  if ([23, 24, 25, 26].every(visible) && mid(23)-mid(11) > .12) {
+    const ratio = Math.abs(mid(25)-mid(23))/(mid(23)-mid(11));
+    if (ratio < .55) result.seated = true;
+    if (ratio > .8) result.seated = false;
+  }
+  return result;
+}
+
+class Monitor {
+  constructor() {
+    this.samples = [];
+    this.last = null;
+    this.seated = this.away = this.changed = this.standing = 0;
+    this.nextPosture = this.nextStretch = 0;
+  }
+  update(f, now, limit) {
+    const gap = (now - this.last)/1000;
+    const dt = this.last !== null && gap <= 1 ? Math.max(0, gap) : 0;
+    if (gap > 1) this.changed = this.standing = this.seated = 0;
+    this.last = now;
+    if (f?.seated === true) {
+      this.seated += dt;
+      this.standing = this.away = 0;
+    } else {
+      this.away += dt;
+      this.standing = f?.seated === false ? this.standing + dt : 0;
+      if (this.standing >= 3 || this.away >= 10) this.seated = 0;
+    }
+    if (!f) {
+      this.changed = 0;
+      this.samples = [];
+      return { label: '얼굴과 양쪽 어깨가 보이도록 앉아 주세요.' };
+    }
+    if (!this.base) {
+      if (!dt) this.samples = [];
+      this.samples.push(f);
+      if (this.samples.length >= 15) {
+        const median = k => this.samples.map(s => s[k]).sort((a, b) => a-b)[7];
+        this.base = { x: median('x'), y: median('y') };
+      }
+      return { label: '편한 자세로 정면을 봐 주세요. 보정 중 ' + this.samples.length + '/15' };
+    }
+    const off = Math.abs(f.x-this.base.x) > .21 || this.base.y-f.y > .16;
+    this.changed = off ? this.changed + dt : 0;
+    const seat = f.seated == null ? '착석 판단 보류' : f.seated ? '착석 추정 ' + Math.floor(this.seated/60) + '분' : '비착석 추정';
+    const label = (off ? '자세 변화 감지' : '기준 자세 유지') + ' · ' + seat;
+    if (this.seated >= limit && now >= this.nextStretch && f.seated) {
+      this.nextStretch = now + 300000;
+      return { label, event: 'stretch' };
+    }
+    if (this.changed >= 15 && now >= this.nextPosture) {
+      this.nextPosture = now + 120000;
+      this.changed = 0;
+      return { label, event: 'posture' };
+    }
+    return { label };
+  }
+}
+
+function csv(text) {
+  const rows = [];
+  let row = [], field = '', quoted = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (c === '"') {
+      if (quoted && text[i + 1] === '"') { field += '"'; i++; }
+      else quoted = !quoted;
+    } else if (!quoted && (c === ',' || c === '\n')) {
+      row.push(field.trim()); field = '';
+      if (c === '\n') { rows.push(row); row = []; }
+    } else field += c;
+  }
+  if (quoted) throw Error('CSV 따옴표를 확인해 주세요.');
+  rows.push([...row, field.trim()]);
+  return rows;
+}
+
+function schedule(rows) {
+  const items = [];
+  for (const [i, row] of rows.entries()) {
+    let [time, title] = row;
+    if (!time && time !== 0 && !title) continue;
+    if (i === 0 && /^(시간|time)$/i.test(time)) continue;
+    if (typeof time === 'number' && time >= 0 && time < 1) {
+      const mins = Math.round(time * 1440);
+      time = Math.floor(mins/60) + ':' + String(mins%60).padStart(2, '0');
+    }
+    title = String(title ?? '').trim();
+    if (!/^([01]?\d|2[0-3]):[0-5]\d$/.test(time) || !title || title.length > 40)
+      throw Error((i + 1) + '행을 확인하세요. 시간(HH:MM)과 일정 이름(40자 이내)이 필요합니다.');
+    items.push({ time: time.padStart(5, '0'), title });
+  }
+  if (!items.length || items.length > 200) throw Error('일정을 1~200개 입력해 주세요.');
+  return items;
+}
+
+async function extract(bytes, wanted) {
+  const view = new DataView(bytes);
+  const u16 = i => view.getUint16(i, true), u32 = i => view.getUint32(i, true);
+  let end = bytes.byteLength-22;
+  while (end >= 0 && u32(end) !== 0x06054b50) end--;
+  if (end < 0 || u16(end + 10) > 500) throw Error();
+  const decoder = new TextDecoder();
+  let idx = u32(end + 16);
+  for (let n = 0; n < u16(end + 10); n++) {
+    if (u32(idx) !== 0x02014b50) throw Error();
+    const name = decoder.decode(bytes.slice(idx + 46, idx + 46 + u16(idx + 28)));
+    if (name === wanted) {
+      const start = u32(idx + 42);
+      const pos = start + 30 + u16(start + 26) + u16(start + 28);
+      const data = bytes.slice(pos, pos + u32(idx + 20));
+      let stream = new Blob([data]).stream();
+      if (u16(idx + 10) === 8) stream = stream.pipeThrough(new DecompressionStream('deflate-raw'));
+      else if (u16(idx + 10) !== 0) throw Error();
+      const reader = stream.getReader();
+      let xml = '', total = 0;
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        if ((total += value.length) > 3000000) { await reader.cancel(); throw Error(); }
+        xml += decoder.decode(value, { stream: true });
+      }
+      if (/<!DOCTYPE/i.test(xml)) throw Error();
+      const doc = new DOMParser().parseFromString(xml + decoder.decode(), 'application/xml');
+      if (doc.querySelector('parsererror')) throw Error();
+      return doc;
+    }
+    idx += 46 + u16(idx + 28) + u16(idx + 30) + u16(idx + 32);
+  }
+}
+
+async function excel(bytes) {
+  try {
+    const strings = await extract(bytes, 'xl/sharedStrings.xml');
+    const table = Array.from(strings?.querySelectorAll('si') ?? [], el => el.textContent.trim());
+    const sheet = await extract(bytes, 'xl/worksheets/sheet1.xml');
+    return Array.from(sheet.querySelectorAll('row'), row => {
+      const fields = [];
+      for (const c of row.querySelectorAll('c')) {
+        if (!/^[AB]\d+$/.test(c.getAttribute('r'))) continue;
+        if (c.querySelector('f')) throw Error();
+        const col = c.getAttribute('r')[0] === 'A' ? 0 : 1;
+        const v = c.textContent.trim(), type = c.getAttribute('t');
+        fields[col] = type === 's' ? table[Number(v)] :
+          (v && (!type || type === 'n')) ? Number(v) : v;
+      }
+      return fields;
+    });
+  } catch {
+    throw Error('일반 Excel 첫 시트의 A·B열에 값만 넣거나 UTF-8 CSV로 저장해 주세요.');
+  }
+}
+
+
+function sheetSource(link, tab, clientId) {
+  const url = new URL(link);
+  const match = url.pathname.match(/^\/spreadsheets\/d\/(e\/)?([\w-]{16,})(?:\/|$)/);
+  if (url.origin !== 'https://docs.google.com' || !match) {
+    throw Error('Google 스프레드시트 주소를 확인해 주세요.');
+  }
+
+  const [, published, id] = match;
+  if (published && url.pathname.endsWith('/pub') && url.searchParams.get('output') === 'csv') {
+    const gid = url.searchParams.get('gid') || '0';
+    if (!/^\d+$/.test(gid)) throw Error('잘못된 시트 번호입니다.');
+    return { url: 'https://docs.google.com/spreadsheets/d/e/' + id + '/pub?gid=' + gid + '&single=true&output=csv' };
+  }
+
+  if (published) throw Error('게시된 시트를 쓰려면 CSV 주소를 입력해 주세요.');
+  if (!/^[\w-]+\.apps\.googleusercontent\.com$/.test(clientId)) {
+    throw Error('비공개 시트는 웹 애플리케이션용 OAuth 클라이언트 ID가 필요합니다. 아래에서 셀을 붙여넣을 수도 있어요.');
+  }
+  const range = tab ? "'" + tab.replaceAll("'", "''") + "'!A1:B202" : 'A1:B202';
+  return {
+    clientId,
+    url: 'https://sheets.googleapis.com/v4/spreadsheets/' + id + '/values/' +
+      encodeURIComponent(range) + '?valueRenderOption=UNFORMATTED_VALUE'
+  };
+}
+
+let googleScript;
+
+function prepareGoogle() {
+  if (googleScript) return googleScript;
+  googleScript = new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = 'https://accounts.google.com/gsi/client';
+    script.onload = resolve;
+    script.onerror = () => {
+      googleScript = null;
+      reject(Error('Google 로그인 모듈을 불러올 수 없습니다.'));
+    };
+    document.head.append(script);
+  });
+  return googleScript;
+}
+
+function authorize(clientId) {
+  return new Promise((resolve, reject) => {
+    const client = window.google.accounts.oauth2.initTokenClient({
+      client_id: clientId,
+      scope: 'https://www.googleapis.com/auth/spreadsheets.readonly',
+      include_granted_scopes: false,
+      callback: result => {
+        if (result.error || !result.access_token) reject(Error('읽기 권한이 승인되지 않았습니다.'));
+        else resolve(result.access_token);
+      },
+      error_callback: () => reject(Error('Google 로그인 창이 닫혔거나 차단됐습니다.'))
+    });
+    client.requestAccessToken();
+  });
+}
+
+async function readSheet(source, token) {
+  if (source.clientId && !token) throw Error('로그인을 다시 진행해 주세요.');
+  const response = await fetch(source.url, {
+    headers: token ? { Authorization: 'Bearer ' + token } : {},
+    cache: 'no-store',
+    credentials: 'omit',
+    referrerPolicy: 'no-referrer',
+    signal: AbortSignal.timeout(15000)
+  });
+  if (response.status === 401) throw Error('Google 인증이 만료되었습니다. 다시 연결해 주세요.');
+  if (!response.ok) throw Error('시트의 접근 권한, 탭 이름과 Sheets API 설정을 확인하세요.');
+  if (source.clientId) return (await response.json()).values || [];
+  const text = await response.text();
+  if (text.length > 2000000 || /^\s*</.test(text)) throw Error('게시된 CSV 형식을 확인해 주세요.');
+  return csv(text);
+}
+
+let audio;
+
+function enableSound() {
+  if (!window.AudioContext) return;
+  audio ??= new AudioContext();
+  if (audio.state === 'suspended') audio.resume().catch(() => {});
+}
+
+function chime() {
+  if (!audio || audio.state !== 'running') return;
+  for (const [offset, pitch] of [[0, 659], [.18, 880]]) {
+    const note = audio.createOscillator();
+    const volume = audio.createGain();
+    const start = audio.currentTime + offset;
+    note.frequency.value = pitch;
+    volume.gain.setValueAtTime(0, start);
+    volume.gain.linearRampToValueAtTime(.1, start + .02);
+    volume.gain.exponentialRampToValueAtTime(.0001, start + .55);
+    note.connect(volume).connect(audio.destination);
+    note.start(start);
+    note.stop(start + .6);
+  }
+}
+
+function speechCommand(text) {
+  if (/스트레칭|기지개/.test(text)) return 'stretch';
+  if (/물|수분/.test(text)) return 'water';
+  if (/자세|어깨/.test(text)) return 'posture';
+  if (/멈춰|정지|중지/.test(text)) return 'pause';
+  if (/시작|집중/.test(text)) return 'start';
+  if (/안녕/.test(text)) return 'voice';
+  return null;
+}
+
+
+const $ = id => document.getElementById(id);
+const paths = {
+  mic: 'M9 5a3 3 0 0 1 6 0v7a3 3 0 0 1-6 0ZM5 11a7 7 0 1 0 14 0M12 18v4m-4 0h8',
+  sheet: 'M4 3h16v18H4zM4 9h16M4 15h16M10 9v12',
+  timer: 'M9 2h6m-3 0v3m7 2 2-2 M12 9v5l3 1 M21 14a9 9 0 1 1-18 0 9 9 0 1 1 18 0',
+  play: 'M6 4v16l13-8Z', pause: 'M8 5v14m8-14v14',
+  reset: 'M4 10a8 8 0 1 1 1 7M4 4v6h6',
+  mute: 'M3 9h4l5-5v16l-5-5H3z M16 10l5 5m-5 0 5-5',
+  sound: 'M3 9h4l5-5v16l-5-5H3z M16 9q3 3 0 6m3-9q6 6 0 12',
+  cam: 'M3 7h4l2-3h6l2 3h4v13H3Z M16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0',
+  video: 'M2 6h13v12H2z M15 11l7-4v10l-7-4z',
+  water: 'M12 2C9 7 5 11 5 15a7 7 0 0 0 14 0c0-4-4-8-7-13Z M9 15q0 2 2 3',
+  person: 'M14 5a3 3 0 1 1-6 0 3 3 0 1 1 6 0 M10 11v5h7v6 M4 10v9h9',
+  stretch: 'M14.5 5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0 M3 5l5 6h8l5-6 M12 11v5m-5 6 5-6 5 6',
+  calendar: 'M3 5h18v16H3zM7 2v6m10-6v6M3 11h18m-14 5h2m3 0h2',
+  import: 'M12 16V3m-5 5 5-5 5 5M3 15v6h18v-6',
+  download: 'M12 3v13m-5-5 5 5 5-5M3 15v6h18v-6',
+  plus: 'M12 4v16M4 12h16', x: 'M6 6l12 12M18 6 6 18'
+};
+
+function icon(name) {
+  return '<svg aria-hidden="true" viewBox="0 0 24 24" fill="' + (name === 'play' ? 'currentColor' : 'none') + '" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="' + paths[name] + '"/></svg>';
+}
+
+document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML = icon(i.dataset.icon));
+if (!$('gaze')) fetch('./scene.svg').then(r => r.text()).then(svg => {
+  const doc = new DOMParser().parseFromString(svg, 'image/svg+xml');
+  if (doc.documentElement.localName !== 'svg') throw Error();
+  $('robot').append(document.importNode(doc.documentElement, true));
+}).catch(() => $('robot').textContent = '로봇 그림을 불러올 수 없습니다.');
+
+const messages = {
+  posture: '고개와 어깨를 편안한 위치로 돌려 볼까요?',
+  stretch: '잠깐 일어나서 가볍게 몸을 풀어 봐요.',
+  water: '같이 물 한 모금 마실까요?',
+  focus: '좋아요. 집중할 동안 제가 시간을 볼게요.',
+  ready: '준비되면 집중을 시작해 주세요.',
+  voice: '이제 목소리로도 알려 드릴게요.'
+};
+const events = [];
+let voice = 'speechSynthesis' in window;
+document.addEventListener('click', () => {
+  if ($('bell').checked) enableSound();
+}, true);
+if (!voice) {
+  $('voice').textContent = '음성 미지원';
+  $('voice').setAttribute('aria-pressed', 'false');
+}
+let lastStretch = -Infinity;
+
+function announce(event, text = messages[event]) {
+  events.push(event);
+  if (events.length > 500) events.shift();
+  $('export').disabled = false;
+  if (event === 'stretch') lastStretch = Date.now();
+  $('message').textContent = text;
+  const robot = $('robot');
+  robot.dataset.event = event;
+  robot.classList.remove('active');
+  robot.getBoundingClientRect();
+  robot.classList.add('active');
+  if ($('bell').checked && ['schedule', 'stretch', 'water', 'posture'].includes(event)) chime();
+  if (voice) {
+    speechSynthesis.cancel();
+    const spoken = event === 'schedule' ? '등록한 일정을 확인해 주세요.' : text;
+    const utterance = new SpeechSynthesisUtterance(spoken);
+    utterance.lang = 'ko-KR';
+    speechSynthesis.speak(utterance);
+  }
+}
+
+$('robot').addEventListener('animationend', e => {
+  if (e.target.id === 'head') $('robot').classList.remove('active');
+});
+document.querySelectorAll('[data-event]').forEach(b => b.onclick = () => announce(b.dataset.event));
+$('voice').disabled = !('speechSynthesis' in window);
+$('voice').onclick = () => {
+  voice = !voice;
+  $('voice').setAttribute('aria-pressed', String(voice));
+  $('voice').innerHTML = voice ? icon('sound') + '음성 켜짐' : icon('mute') + '음성 꺼짐';
+  if (voice) announce('voice');
+  else speechSynthesis.cancel();
+};
+$('export').onclick = () => {
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(new Blob([JSON.stringify(events)], { type: 'application/json' }));
+  link.download = 'reachy-events.json';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+};
+
+const duration = () => parseInt($('duration').value, 10)*60000;
+const pad = n => String(n).padStart(2, '0');
+let deadline = null;
+let remaining = duration();
+
+function renderTimer() {
+  const seconds = Math.ceil(remaining/1000);
+  $('count').textContent = pad(Math.floor(seconds/60)) + ':' + pad(seconds%60);
+  $('ring').style.strokeDashoffset = 100*(1-remaining/duration());
+}
+
+function timerButton() {
+  $('duration').disabled = !!deadline || (remaining > 0 && remaining < duration());
+  $('start').innerHTML = deadline ? icon('pause') + '일시 정지' :
+    icon('play') + (remaining > 0 && remaining < duration() ? '이어서 집중' : '집중 시작');
+  $('timerState').textContent = deadline ? '집중 중' : remaining === 0 ? '휴식 시간' : remaining < duration() ? '잠시 멈춤' : '휴식 알림까지';
+  renderTimer();
+}
+
+function tick() {
+  if (!deadline) return;
+  remaining = Math.max(0, deadline-Date.now());
+  if (!remaining) {
+    if ($('repeat').checked) {
+      const missed = Math.floor((Date.now() - deadline) / duration());
+      deadline += (missed + 1) * duration();
+      remaining = deadline - Date.now();
+    } else {
+      deadline = null;
+    }
+    timerButton();
+    if (Date.now() - lastStretch > 30000) announce('stretch');
+  } else renderTimer();
+}
+
+$('start').onclick = () => {
+  if (deadline) {
+    tick();
+    deadline = null;
+  } else {
+    if (!remaining) remaining = duration();
+    deadline = Date.now() + remaining;
+    announce('focus');
+  }
+  timerButton();
+};
+$('reset').onclick = $('duration').onchange = () => {
+  deadline = null;
+  remaining = duration();
+  timerButton();
+  announce('ready');
+};
+setInterval(tick, 250);
+
+const video = $('video');
+let current = null;
+let monitor = new Monitor();
+
+function stopCamera(status = '카메라로 머리와 어깨의 위치 변화를 살펴봐요.') {
+  follow(null);
+  const old = current;
+  current = null;
+  clearInterval(old?.loop);
+  clearTimeout(old?.timeout);
+  old?.stream?.getTracks().forEach(t => t.stop());
+  old?.model?.close();
+  video.srcObject = null;
+  video.hidden = $('cal').hidden = true;
+  $('camera').innerHTML = icon('video') + '카메라 켜기';
+  $('mode').textContent = '꺼짐';
+  $('mode').classList.remove('live');
+  $('status').textContent = status;
+}
+
+function follow(nose) {
+  const face = $('gaze');
+  if (!face) return;
+  const dx = nose ? Math.max(-1, Math.min(1, (.5 - nose.x) * 3)) : 0;
+  const dy = nose ? Math.max(-1, Math.min(1, (nose.y - .35) * 3)) : 0;
+  face.style.transform = 'translate(' + dx * 10 + 'px,' + dy * 5 + 'px) rotate(' + dx * 6 + 'deg)';
+}
+
+function observe(session) {
+  if (current !== session || document.hidden) return;
+  const now = performance.now();
+  try {
+    let pose = null;
+    if (video.readyState >= 2 && session.frame !== video.currentTime) {
+      session.frame = video.currentTime;
+      const points = session.model.detectForVideo(video, now).landmarks[0];
+      pose = features(points, video.videoWidth / video.videoHeight);
+      follow(pose ? points[0] : null);
+      if (pose && !session.greeted) {
+        session.greeted = true;
+        announce('voice', '반가워요! 편하게 앉아서 잠깐 정면을 봐 주세요.');
+      }
+    }
+    const result = monitor.update(pose, now, duration()/1000);
+    $('status').textContent = result.label;
+    if (result.event && Date.now() - lastStretch > 30000) announce(result.event);
+  } catch {
+    stopCamera('자세 분석이 중단됐어요. 카메라를 다시 켜 주세요.');
+  }
+}
+
+async function startCamera() {
+  const session = {};
+  current = session;
+  $('camera').textContent = '시작 취소';
+  $('mode').textContent = '준비 중';
+  $('status').textContent = '카메라 사용을 허용해 주세요. 영상은 이 브라우저에서 처리합니다.';
+  session.timeout = setTimeout(() => { if (current === session) stopCamera('연결 시간이 초과됐어요. 권한과 인터넷 연결을 확인해 주세요.'); }, 45000);
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({video: { width: 640, height: 480 }, audio: false});
+    if (current !== session) return stream.getTracks().forEach(t => t.stop());
+    session.stream = stream;
+    stream.getVideoTracks()[0].onended = () => { if (current === session) stopCamera('카메라 연결이 끊겼어요.'); };
+    video.srcObject = stream;
+    await video.play();
+    if (current !== session) return;
+    video.hidden = false;
+    $('status').textContent = '자세 추정 모델을 불러오고 있어요.';
+    const cdn = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.32';
+    const { FilesetResolver, PoseLandmarker } = await import(cdn + '/vision_bundle.mjs');
+    const files = await FilesetResolver.forVisionTasks(cdn + '/wasm');
+    if (current !== session) return;
+    const model = await PoseLandmarker.createFromOptions(files, {
+      baseOptions: { modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task' },
+      runningMode: 'VIDEO', numPoses: 1
+    });
+    if (current !== session) return model.close();
+    clearTimeout(session.timeout);
+    session.model = model;
+    monitor = new Monitor();
+    $('mode').textContent = '분석 중';
+    $('mode').classList.add('live');
+    $('camera').textContent = '카메라 끄기';
+    $('cal').hidden = false;
+    session.loop = setInterval(() => observe(session), 200);
+  } catch (e) {
+    if (current === session) stopCamera(e.name === 'NotAllowedError' ? '카메라 권한이 꺼져 있어요. 타이머와 체험 버튼은 그대로 쓸 수 있어요.' :
+      session.stream ? '모델을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.' : '카메라 연결과 HTTPS 또는 localhost 접속 여부를 확인해 주세요.');
+  }
+}
+
+$('camera').onclick = () => current ? stopCamera() : startCamera();
+$('cal').onclick = () => { monitor = new Monitor(); };
+window.addEventListener('pagehide', () => stopCamera());
+
+let items = [];
+
+function refresh() {
+  const list = $('list');
+  list.replaceChildren();
+  if (!items.length) {
+    const empty = document.createElement('p');
+    empty.className = 'empty';
+    empty.textContent = '물 마시기, 점심 산책, 복약 확인 등 잊기 쉬운 일정을 추가해 보세요.';
+    list.append(empty);
+  }
+  for (const item of items) {
+    const row = document.createElement('div'), time = document.createElement('time'),
+      title = document.createElement('span'), remove = document.createElement('button');
+    row.className = 'entry row';
+    time.textContent = item.time;
+    title.textContent = item.title;
+    if (item.remote) {
+      const badge = document.createElement('small');
+      badge.textContent = 'Google 시트';
+      badge.style.marginLeft = 'auto';
+      row.append(time, title, badge);
+      list.append(row);
+      continue;
+    }
+    remove.innerHTML = icon('x');
+    remove.setAttribute('aria-label', item.title + ' 삭제');
+    remove.onclick = () => { items = items.filter(t => t !== item); refresh(); };
+    row.append(time, title, remove);
+    list.append(row);
+  }
+}
+
+function insert(rows) {
+  const unique = new Map(items.map(i => [i.time + i.title, i]));
+  for (const i of schedule(rows)) {
+    const key = i.time + i.title;
+    if (!unique.has(key)) unique.set(key, i);
+  }
+  if (unique.size > 200) throw Error('최대 200개까지 등록할 수 있습니다.');
+  items = [...unique.values()].sort((a, b) => a.time.localeCompare(b.time));
+  $('feedback').textContent = '';
+  refresh();
+}
+
+$('add').onclick = () => $('editor').showModal();
+$('cancel').onclick = () => $('editor').close();
+$('form').onsubmit = e => {
+  e.preventDefault();
+  try {
+    insert([[$('time').value, $('title').value]]);
+    $('form').reset();
+    $('editor').close();
+  } catch (error) { window.alert(error.message); }
+};
+$('upload').onclick = () => $('file').click();
+$('file').onchange = async() => {
+  const file = $('file').files[0];
+  if (!file) return;
+  try {
+    if (file.size > 2000000) throw Error('2MB 이하의 파일을 선택해 주세요.');
+    insert(/\.xlsx$/i.test(file.name) ? await excel(await file.arrayBuffer()) : csv(await file.text()));
+  } catch (error) { $('feedback').textContent = error.message; }
+  $('file').value = '';
+};
+
+function clock() {
+  const date = new Date(), day = date.toDateString();
+  const time = pad(date.getHours()) + ':' + pad(date.getMinutes());
+  $('clock').textContent = date.toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'short' }) + '  ' + time;
+  const due = items.filter(i => i.time === time && i.last !== day);
+  if (due.length) {
+    due.forEach(i => i.last = day);
+    announce('schedule', due.length === 1 ? due[0].title + ' 시간이에요.' : time + ' 일정 ' + due.length + '개를 확인해 주세요.');
+  }
+}
+
+refresh();
+clock();
+setInterval(clock, 1000);
+
+let listener;
+$('talk').onclick = async () => {
+  if (listener) return listener.abort();
+  const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!Recognition) {
+    announce('ready', '이 브라우저에서는 아래 버튼으로 말을 걸어 주세요.');
+    return;
+  }
+  const recognition = new Recognition();
+  if ('processLocally' in recognition && typeof Recognition.available === 'function') {
+    const local = await Recognition.available({langs: ['ko-KR'], processLocally: true}).catch(() => 'unavailable');
+    if (local === 'available') recognition.processLocally = true;
+  }
+  if (!recognition.processLocally && !window.confirm('이 브라우저는 음성을 외부 음성 인식 서비스에 보낼 수 있습니다. 한 번만 마이크를 사용할까요?')) {
+    return;
+  }
+  window.speechSynthesis?.cancel();
+  recognition.lang = 'ko-KR';
+  recognition.continuous = false;
+  recognition.onresult = event => {
+    const command = speechCommand(event.results[0][0].transcript);
+    if (command === 'start' || command === 'pause') {
+      if (!!deadline !== (command === 'start')) $('start').click();
+      if (command === 'pause') announce('ready', '잠시 쉬어 가요.');
+      else if (deadline && events.at(-1) !== 'focus') announce('focus');
+    } else if (command) {
+      announce(command, command === 'voice' ? '안녕하세요! 오늘도 만나서 반가워요.' : messages[command]);
+    } else {
+      announce('ready', '집중 시작, 정지, 물 마시기, 자세, 스트레칭 중에 골라 주세요.');
+    }
+  };
+  recognition.onerror = () => {
+    $('message').textContent = '마이크 권한과 한국어 음성 인식 지원을 확인해 주세요.';
+  };
+  recognition.onend = () => {
+    listener = null;
+    $('talk').innerHTML = icon('mic') + '말 걸기';
+    $('talk').setAttribute('aria-label', '말 걸기');
+  };
+  try {
+    recognition.start();
+    listener = recognition;
+    $('message').textContent = '듣고 있어요. “집중 시작”이라고 말해 보세요.';
+    $('talk').textContent = '듣기 중지';
+    $('talk').setAttribute('aria-label', '듣기 중지');
+  } catch {
+    $('message').textContent = '마이크를 시작할 수 없어요. 아래 버튼을 눌러 주세요.';
+  }
+};
+
+let connection = null;
+let connecting = 0;
+const dialog = $('googleDialog');
+$('clientId').onchange = () => {
+  if ($('clientId').value.trim().endsWith('.apps.googleusercontent.com')) {
+    prepareGoogle().catch(() => {});
+  }
+};
+const errorLabel = $('sheetError');
+
+function replaceSheet(rows) {
+  const hasHeader = /^(시간|time)$/i.test(rows[0]?.[0]);
+  const data = hasHeader ? rows.slice(1) : rows;
+  const received = data.some(row => row.some(v => v !== '' && v != null)) ? schedule(data) : [];
+  const manual = items.filter(i => !i.remote);
+  const merged = new Map(manual.map(i => [i.time + i.title, i]));
+  const previous = new Map(items.map(i => [i.time + i.title, i.last]));
+  for (const item of received) {
+    const key = item.time + item.title;
+    if (!merged.has(key)) merged.set(key, {...item, remote: true, last: previous.get(key)});
+  }
+  if (merged.size > 200) throw Error('시트와 직접 추가한 일정을 합쳐 200개까지 등록할 수 있습니다.');
+  items = [...merged.values()].sort((a, b) => a.time.localeCompare(b.time));
+  refresh();
+}
+
+async function synchronize(session) {
+  if (session.busy) return;
+  session.busy = true;
+  try {
+    const rows = await readSheet(session.source, session.token);
+    if (connection !== session) return;
+    replaceSheet(rows);
+    $('syncState').textContent = 'Google 시트 · ' + new Date().toLocaleTimeString('ko-KR') + ' 갱신';
+  } catch (error) {
+    if (connection === session) $('syncState').textContent = '갱신 실패 · 이전 일정 유지 · ' + error.message;
+    throw error;
+  } finally {
+    session.busy = false;
+  }
+}
+
+$('sheet').onclick = () => {
+  errorLabel.textContent = '';
+  dialog.showModal();
+};
+$('closeGoogle').onclick = () => dialog.close();
+dialog.onclose = () => {
+  connecting++;
+  $('connectForm').querySelector('button').disabled = false;
+};
+
+$('paste').onclick = () => {
+  try {
+    insert($('cells').value.trim().split(/\r?\n/).map(line => line.split('\t').map(s => s.trim())));
+    $('cells').value = '';
+    dialog.close();
+  } catch (error) {
+    errorLabel.textContent = error.message;
+  }
+};
+
+$('connectForm').onsubmit = async event => {
+  event.preventDefault();
+  const ticket = ++connecting;
+  const submit = event.submitter || $('connectForm').querySelector('button');
+  submit.disabled = true;
+  errorLabel.textContent = '연결 중…';
+  try {
+    const source = sheetSource($('sheetUrl').value.trim(), $('sheetTab').value.trim(), $('clientId').value.trim());
+    let token;
+    if (source.clientId) {
+      if (location.protocol === 'file:') throw Error('Google 로그인은 localhost 또는 HTTPS에서 실행해 주세요.');
+      if (!window.google?.accounts?.oauth2) {
+        await prepareGoogle();
+        if (ticket === connecting) errorLabel.textContent = 'Google 로그인 준비 완료. 연결 버튼을 다시 눌러 주세요.';
+        return;
+      }
+      token = await authorize(source.clientId);
+      if (ticket !== connecting) return;
+    }
+    const rows = await readSheet(source, token);
+    if (ticket !== connecting) return;
+    replaceSheet(rows);
+    connection = {source, token};
+    $('syncBar').hidden = false;
+    $('syncState').textContent = 'Google 시트 연결됨 · 5분마다 갱신';
+    dialog.close();
+  } catch (error) {
+    if (ticket === connecting) errorLabel.textContent = error.message;
+  } finally {
+    if (ticket === connecting) submit.disabled = false;
+  }
+};
+
+function syncNow() {
+  if (connection) synchronize(connection).catch(() => {});
+}
+
+$('syncNow').onclick = syncNow;
+setInterval(syncNow, 300000);
+$('unlink').onclick = () => {
+  connection = null;
+  replaceSheet([]);
+  $('syncBar').hidden = true;
+  $('connectForm').reset();
+};
+</script>
+</head>
+<body>
+<header><div class="wrap row">
+  <div class="brand"><svg viewBox="0 0 46 42" width="43" aria-hidden="true"><path d="M14 15 8 5m24 10 6-10" stroke="#322c2b" stroke-width="3" stroke-linecap="round"/><rect x="2" y="10" width="42" height="29" rx="13" fill="#ff7847"/><g fill="#352c28"><circle cx="15" cy="24" r="5"/><circle cx="31" cy="24" r="5"/></g></svg>Reachy Mini</div>
+  <time id="clock"></time>
+  <button id="voice" aria-pressed="true"><i data-icon="sound"></i><span>음성 켜짐</span></button>
+</div></header>
+<main class="wrap">
+  <div class="layout">
+    <section class="stage" aria-label="가상 리치 미니">
+      <div class="bubble" aria-live="polite" id="message">안녕하세요! 오늘도 함께 집중해 볼까요?</div>
+      <div id="robot" role="img" aria-label="책상 위의 가상 리치 미니"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 590" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+<defs>
+  <linearGradient id="wall" x2=".78" y2="1"><stop stop-color="#fff4df"/><stop offset="1" stop-color="#f6cca7"/></linearGradient>
+  <linearGradient id="wood" x2="0" y2="1"><stop stop-color="#f1bf94"/><stop offset=".22" stop-color="#ffdbb5"/><stop offset="1" stop-color="#edb687"/></linearGradient>
+  <linearGradient id="base"><stop stop-color="#cfb8a7"/><stop offset=".1" stop-color="#fffaf0"/><stop offset=".35" stop-color="#fff"/><stop offset=".72" stop-color="#e5e0db"/><stop offset=".96" stop-color="#b7a99d"/><stop offset="1" stop-color="#e3c4ac"/></linearGradient>
+  <linearGradient id="cover" x2=".25" y2="1"><stop stop-color="white"/><stop offset=".64" stop-color="#faf9f5"/><stop offset=".93" stop-color="#e1dcd7"/><stop offset="1" stop-color="#c5bcb6"/></linearGradient>
+  <linearGradient id="metal"><stop stop-color="#262523"/><stop offset=".48" stop-color="#dedcd7"/><stop offset=".73" stop-color="#535654"/><stop offset="1" stop-color="#222"/></linearGradient>
+  <linearGradient id="rim" x2="0" y2="1"><stop stop-color="#aba49e"/><stop offset="1" stop-color="#fff"/></linearGradient>
+  <radialGradient id="glass" cx=".43" cy=".35" r=".65"><stop stop-color="#45505c"/><stop offset=".45" stop-color="#14161b"/><stop offset=".75" stop-color="#08090b"/><stop offset=".94" stop-color="#383a3e"/><stop offset="1" stop-color="#111"/></radialGradient>
+  <linearGradient id="green" x2=".7" y2="1"><stop stop-color="#a7bb78"/><stop offset="1" stop-color="#45684c"/></linearGradient>
+  <linearGradient id="cup"><stop stop-color="#ffb174"/><stop offset=".65" stop-color="#e27241"/><stop offset="1" stop-color="#ae4d29"/></linearGradient>
+  <filter id="blur" x="-50%" y="-120%" width="200%" height="340%"><feGaussianBlur stdDeviation="8"/></filter>
+  <filter id="soft"><feGaussianBlur stdDeviation="1.6"/></filter>
+  <pattern id="holes" width="6" height="5" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.1" fill="#79736b"/></pattern>
+  <g id="lens">
+    <circle r="55" fill="url(#rim)"/><circle r="51" fill="#f4f1eb"/>
+    <circle r="47" fill="#222325"/><circle r="43" fill="url(#glass)" stroke="#48494b" stroke-width="1.5"/>
+    <circle r="31" fill="#0b0e13"/><circle r="24" fill="#1c242e"/><circle r="19" fill="#070a10"/>
+    <ellipse cx="-16" cy="-19" rx="13" ry="9" transform="rotate(-26)" fill="white" opacity=".84"/>
+    <circle cx="8" cy="-8" r="4.3" fill="#fafcff"/><path d="M14 32Q26 28 32 15" stroke="#bfcdda" stroke-width="4" opacity=".53" fill="none" stroke-linecap="round"/>
+  </g>
+</defs>
+<path fill="url(#wall)" d="M-200 -200h1100v850H-200z"/>
+<g filter="url(#blur)" opacity=".46" fill="#fff9e7">
+  <path d="M220 -50h175L-20 325v-165zM441 -50h90L-40 483V380z"/>
+</g>
+<path d="M-200 402H900v300H-200z" fill="url(#wood)"/>
+<g filter="url(#soft)">
+  <ellipse cx="53" cy="453" rx="104" ry="9" fill="#ad6944" opacity=".38"/>
+  <path d="M55 392Q74 304 54 231M50 361 4 283m49 88 52-94M52 340 22 263" stroke="#5a7346" stroke-width="5" fill="none"/>
+  <path fill="url(#green)" d="M60 300Q12 267 46 203Q80 246 60 300M65 330Q65 272 127 256Q121 311 65 330M46 330Q-21 320 -32 250Q33 248 46 330M56 363Q95 315 151 324Q109 376 56 363M44 366Q-4 388 -45 323Q9 317 44 366"/>
+  <path d="M-14 357Q50 349 114 357L100 442Q55 467 1 443Z" fill="url(#base)"/>
+  <path d="M585 417H790v31H585Q564 434 585 417" fill="#697f6e"/><path d="M590 422H790v19H590Q577 433 590 422" fill="#fff0d5"/>
+  <path d="M606 387H790v29H606Q584 403 606 387" fill="#cb7955"/><path d="M611 392H790v19H611Q598 403 611 392" fill="#ffebc6"/>
+  <ellipse cx="569" cy="475" rx="77" ry="9" fill="#bc7240" opacity=".32"/>
+  <path d="M600 411C658 393 656 456 602 450" stroke="#bd522a" stroke-width="13" fill="none"/>
+  <path d="M514 397Q516 474 534 474Q569 483 592 473Q606 468 609 397Z" fill="url(#cup)"/>
+  <ellipse cx="562" cy="397" rx="48" ry="7" fill="#ffce98"/><ellipse cx="562" cy="398" rx="42" ry="4" fill="#753e2a"/>
+</g>
+<ellipse cx="365" cy="469" rx="153" ry="14" filter="url(#blur)" fill="#ae6a3d" opacity=".46"/>
+<ellipse cx="341" cy="465" rx="105" ry="10" fill="#703718" opacity=".5"/>
+<path d="M242 451Q340 464 438 451v11Q364 483 242 462Z" fill="#443e38"/>
+<path d="M254 374Q239 406 237 455C248 478 435 478 443 455Q441 412 426 374Z" fill="url(#base)"/>
+<ellipse cx="340" cy="375" rx="86" ry="14" fill="#d6d0c7"/><ellipse cx="340" cy="374" rx="70" ry="10" fill="#4a4745"/>
+<path d="M254 386Q342 405 426 386" stroke="#b8b2ac" fill="none"/>
+<rect x="302" y="414" width="76" height="31" rx="14" fill="url(#holes)" opacity=".66"/>
+<circle cx="340" cy="402" r="3" fill="#77b49b"/>
+<g stroke="url(#metal)" stroke-width="9"><path d="M278 375 313 312M311 375 272 317M369 375 407 318M401 375 369 316"/></g>
+<path d="M337 375Q348 347 336 321" stroke="#252427" stroke-width="13"/>
+<g id="gaze"><g id="head">
+  <g id="left"><rect x="239" y="128" width="13" height="101" rx="6" fill="url(#base)" stroke="#cfb7a4"/><rect x="237" y="196" width="17" height="29" rx="5" fill="#393634"/></g>
+  <g id="right"><rect x="428" y="128" width="13" height="101" rx="6" fill="url(#base)" stroke="#cfb7a4"/><rect x="426" y="196" width="17" height="29" rx="5" fill="#393634"/></g>
+  <rect x="184" y="199" width="312" height="145" rx="69" fill="url(#base)" stroke="#c9b9a9"/>
+  <rect x="190" y="198" width="300" height="139" rx="65" fill="url(#cover)" stroke="#f7f3ec" stroke-width="2"/>
+  <use href="#lens" x="263" y="267"/><use href="#lens" x="417" y="267"/>
+  <circle cx="340" cy="223" r="3.5" fill="#504e4a"/>
+</g>
+</g></svg>
+</div>
+      <div class="try">
+        <button data-event="posture"><i data-icon="person"></i>자세 확인</button>
+        <button data-event="stretch"><i data-icon="stretch"></i>스트레칭</button>
+        <button data-event="water"><i data-icon="water"></i>물 마시기</button>
+        <button id="talk" aria-label="말 걸기" title="말 걸기"><i data-icon="mic"></i>말 걸기</button>
+      </div>
+    </section>
+    <aside>
+      <section class="card timer">
+        <div class="row"><h2><i data-icon="timer"></i>집중 타이머</h2>
+          <select id="duration" aria-label="집중 시간"><option>10분</option><option>25분</option><option>30분</option><option selected>50분</option><option>60분</option><option>90분</option><option>1분</option></select>
+        </div>
+        <div class="dial">
+          <svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="93" stroke="#f1ece7"/><circle id="ring" cx="100" cy="100" r="93" pathLength="100" stroke-dasharray="100" stroke-linecap="round" stroke="#fc7845"/></svg>
+          <div><b id="count">50:00</b><small id="timerState">휴식 알림까지</small></div>
+        </div>
+        <div class="options">
+          <label><input type="checkbox" id="repeat" checked>반복 알림</label>
+          <label><input type="checkbox" id="bell" checked>알림음</label>
+        </div>
+        <div class="row"><button class="primary" id="start"><i data-icon="play"></i>집중 시작</button>
+          <button id="reset" aria-label="타이머 초기화" title="타이머 초기화"><i data-icon="reset"></i></button></div>
+      </section>
+      <section class="card camera">
+        <div class="row"><h2><i data-icon="cam"></i>자세 모니터링</h2><small class="pill" id="mode">꺼짐</small></div>
+        <p id="status" role="status">카메라로 머리와 어깨의 위치 변화를 살펴봐요.</p>
+        <video id="video" hidden autoplay muted playsinline></video>
+        <div class="row"><button id="camera"><i data-icon="video"></i>카메라 켜기</button><button id="cal" hidden>다시 보정</button></div>
+      </section>
+    </aside>
+  </div>
+  <section class="card schedule">
+    <div class="row"><h2><i data-icon="calendar"></i>하루 일정</h2>
+      <button id="sheet"><i data-icon="sheet"></i>Google 시트</button>
+      <button id="upload"><i data-icon="import"></i>CSV · Excel</button><input hidden type="file" accept=".xlsx,.csv" id="file">
+      <button class="dark" id="add"><i data-icon="plus"></i>일정 추가</button></div>
+    <div id="syncBar" hidden class="row"><small id="syncState" role="status"></small><button id="syncNow">새로고침</button><button id="unlink">연결 끊기</button></div>
+    <div id="list"></div>
+    <p id="feedback" role="status"></p>
+    <small>매일 같은 시각에 이 탭에서 알립니다. 새로고침하면 일정이 지워집니다. <a href="data:text/csv;charset=utf-8,%EF%BB%BF%EC%8B%9C%EA%B0%84%2C%EC%9D%BC%EC%A0%95%0A10%3A00%2C%EB%AC%BC%20%EB%A7%88%EC%8B%9C%EA%B8%B0%0A13%3A10%2C%EC%A0%90%EC%8B%AC%20%EC%82%B0%EC%B1%85%0A17%3A30%2C%EC%97%B0%EA%B5%AC%20%EB%85%B8%ED%8A%B8%20%EC%A0%95%EB%A6%AC%0A" download="sample.csv">CSV 양식</a></small>
+  </section>
+  <footer class="row"><small>가상 로봇 · 생활 습관 안내용이며 의료 진단이나 필수 복약 알림에는 적합하지 않습니다.</small>
+    <button id="export" disabled title="영상, 시각, 일정 내용을 제외한 동작 이름만 저장합니다."><i data-icon="download"></i>동작 기록 저장</button>
+  </footer>
+</main>
+<dialog id="editor"><form id="form">
+  <div class="row"><h2>일정 추가</h2><button id="cancel" type="button" aria-label="닫기"><i data-icon="x"></i></button></div>
+  <label>매일 알릴 시간<input type="time" id="time" required></label>
+  <label>일정 이름<input id="title" required maxlength="40" placeholder="예: 점심 식사, 복약 확인"></label>
+  <button class="primary" type="submit">저장</button>
+</form></dialog>
+<dialog id="googleDialog">
+  <div class="row"><h2>Google 시트 연결</h2><button id="closeGoogle" aria-label="닫기"><i data-icon="x"></i></button></div>
+  <p>A열에는 시간(예: 09:30), B열에는 일정 이름을 넣으세요. 연결 중 5분마다 읽어 옵니다.</p>
+  <form id="connectForm">
+    <label>Google 시트 주소<input id="sheetUrl" type="url" required placeholder="https://docs.google.com/spreadsheets/d/…"></label>
+    <label>탭 이름<input id="sheetTab" placeholder="비워 두면 첫 번째 탭"></label>
+    <label>웹 OAuth 클라이언트 ID<input id="clientId" autocomplete="off" placeholder="….apps.googleusercontent.com"></label>
+    <p>일반 시트는 Google 로그인과 시트 읽기 권한이 필요합니다. 이미 공개된 CSV 게시 주소는 로그인 없이 사용할 수 있어요. 개인 일정은 공개하지 마세요.</p>
+    <button class="primary">읽기 전용으로 연결</button>
+  </form>
+  <details><summary>로그인 없이 셀 붙여넣기</summary>
+    <p>Google 시트의 A·B열을 복사해 한 번만 가져옵니다.</p>
+    <textarea id="cells" aria-label="일정 붙여넣기" rows="4"></textarea>
+    <button id="paste">일정 가져오기</button>
+  </details>
+  <p id="sheetError" role="alert"></p>
+</dialog>
+</body></html>

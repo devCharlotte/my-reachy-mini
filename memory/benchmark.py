@@ -1,39 +1,100 @@
-#!/usr/bin/env python3
-"""Synthetic model-residency benchmark, not a physical robot experiment."""
-import argparse, mmap, os, tempfile, time, resource, csv, random, statistics
-SIZES={'detect':8,'face':24,'speech':48,'language':64,'tts':16,'pose':32}
-NEXT={'detect':'face','face':'speech','speech':'language','language':'tts','tts':'detect','pose':'tts'}
-def run(policy, files, trace, budget):
-    resident={}; elapsed=[]; peak=0; faults=0; hits=0
-    def load(name):
-        nonlocal peak
-        if name in resident:
-            resident[name][1]=time.monotonic();return
-        while resident and sum(SIZES[k] for k in resident)+SIZES[name]>budget:
-            victim=min(resident,key=lambda k:resident[k][1]);resident.pop(victim)[0].close()
-        with open(files[name],'rb') as f: m=mmap.mmap(f.fileno(),0,access=mmap.ACCESS_READ)
-        # Touch every page to materialize mappings; OS may still reclaim pages.
-        checksum=sum(m[i] for i in range(0,len(m),mmap.PAGESIZE))
-        resident[name]=[m,time.monotonic()];peak=max(peak,sum(SIZES[k] for k in resident))
-    for name in trace:
-        before=resource.getrusage(resource.RUSAGE_SELF);start=time.perf_counter_ns();hits+=name in resident;load(name)
-        m=resident[name][0];checksum=sum(m[i] for i in range(0,len(m),mmap.PAGESIZE));elapsed.append((time.perf_counter_ns()-start)/1e6)
-        after=resource.getrusage(resource.RUSAGE_SELF);faults+=after.ru_minflt-before.ru_minflt+after.ru_majflt-before.ru_majflt
-        if policy=='on_demand': resident.pop(name)[0].close()
-        if policy=='context' and NEXT[name]!=name and SIZES[name]+SIZES[NEXT[name]]<=budget: load(NEXT[name])
-    for m,_ in resident.values():m.close()
-    return [policy,round(statistics.mean(elapsed),4),round(sorted(elapsed)[max(0,int(.99*len(elapsed)+.999)-1)],4),peak,faults,hits, len(trace)]
+import argparse
+import csv
+import hashlib
+from pathlib import Path
+from random import Random
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+
+
+ROOT = Path(__file__).resolve().parents[1]
+SIZES = {"detect": 8, "face": 24, "speech": 48, "language": 64, "tts": 16, "pose": 32}
+SCENES = {
+    "focus": ["detect", "face", "speech", "language", "tts"],
+    "posture": ["detect", "pose", "tts"],
+    "stretch": ["pose", "tts", "pose"],
+    "water": ["detect", "tts"],
+    "ready": ["detect"],
+    "schedule": ["tts"],
+    "voice": ["speech", "tts"],
+}
+COLUMNS = (
+    "trial order seed trace_id budget_MiB policy requests total_ms p99_request_ms "
+    "prefetch_ms peak_mapped_MiB mapping_hits minor_faults major_faults predictions "
+    "correct prefetches unused_prefetches hint_errors sampled_rss_KiB sampled_pss_KiB "
+    "sampled_mincore_KiB"
+).split()
+
+
+def make_trace(args):
+    if args.trace:
+        sys.path.insert(0, str(ROOT))
+        from robot.replay import load_events
+
+        events = load_events(args.trace) * args.cycles
+    else:
+        rng = Random(args.seed)
+        events = rng.choices(["focus", "posture", "stretch", "water"], [6, 2, 1, 1], k=args.cycles)
+    return " ".join(name for event in events for name in SCENES[event])
+
+
+def prepare(folder):
+    binary = folder / "trial"
+    source = ROOT / "memory" / "trial.cpp"
+    subprocess.run(["g++", "-std=c++17", "-Wall", "-Wextra", "-O2", source, "-o", binary], check=True)
+    for index, (name, size) in enumerate(SIZES.items(), 1):
+        block = bytes([index]) * (1024 * 1024)
+        with (folder / name).open("wb") as model:
+            for _ in range(size):
+                model.write(block)
+    return binary
+
+
+def run(binary, policy, budget, trace, mode):
+    result = subprocess.run(
+        [binary, policy, str(budget), mode],
+        input=trace, text=True, cwd=binary.parent, check=True, stdout=subprocess.PIPE,
+    )
+    return result.stdout.strip().split(",")
+
+
+def benchmark(args):
+    trace = make_trace(args)
+    digest = hashlib.sha256(trace.encode()).hexdigest()[:12]
+    rng = Random(args.seed)
+    with TemporaryDirectory() as directory:
+        binary = prepare(Path(directory))
+        for trial in range(1, args.repeats + 1):
+            policies = ["on_demand", "lru", "context"]
+            rng.shuffle(policies)
+            for order, policy in enumerate(policies, 1):
+                timing = run(binary, policy, args.budget, trace, "timing")
+                memory = run(binary, policy, args.budget, trace, "sample")
+                if timing.pop() != memory.pop():
+                    raise RuntimeError("측정 간 페이지 접근 결과가 다릅니다.")
+                yield [trial, order, args.seed, digest, args.budget, policy, *timing, *memory]
+
+
 def main():
-    p=argparse.ArgumentParser();p.add_argument('--budget',type=int,default=112);p.add_argument('--cycles',type=int,default=20);p.add_argument('--output',default='results.csv');a=p.parse_args();assert a.budget>=max(SIZES.values()) and a.cycles>0
-    rng=random.Random(42);trace=[]
-    for _ in range(a.cycles):trace.extend(['detect','face','speech','language','tts'] if rng.random()<.75 else ['detect','face','pose','tts'])
-    with tempfile.TemporaryDirectory() as d:
-        files={}
-        for name,size in SIZES.items():
-            path=os.path.join(d,name);files[name]=path
-            with open(path,'wb') as f:
-                for _ in range(size):f.write(os.urandom(1024*1024))
-        with open(a.output,'w',newline='') as f:
-            w=csv.writer(f);w.writerow(['policy','mean_request_ms','p99_request_ms','peak_mapped_MiB','request_page_faults','mapping_hits','requests'])
-            for policy in ['on_demand','lru','context']:w.writerow(run(policy,files,trace,a.budget))
-if __name__=='__main__':main()
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--budget", type=int, default=112)
+    parser.add_argument("--cycles", type=int, default=20)
+    parser.add_argument("--repeats", type=int, default=3)
+    parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--trace", type=Path)
+    parser.add_argument("--output", type=Path, default=Path("results.csv"))
+    args = parser.parse_args()
+    if args.budget < max(SIZES.values()) or min(args.cycles, args.repeats) < 1:
+        parser.error("budget은 64 이상, cycles와 repeats는 1 이상이어야 합니다.")
+    if args.trace and args.trace.resolve() == args.output.resolve():
+        parser.error("입력과 출력 경로가 같습니다.")
+    rows = list(benchmark(args))
+    with args.output.open("w", newline="", encoding="utf-8") as file:
+        writer = csv.writer(file, lineterminator="\n")
+        writer.writerow(COLUMNS)
+        writer.writerows(rows)
+
+
+if __name__ == "__main__":
+    main()
