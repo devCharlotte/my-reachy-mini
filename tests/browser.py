@@ -14,6 +14,17 @@ def check(page):
     with page.expect_download() as download:
         page.locator("#export").click()
     assert download.value.path().read_text() == '["water"]'
+    page.get_by_role("button", name="대화하기").click()
+    page.locator("#question").fill("스트레칭 추천해 줘")
+    page.locator("#question").press("Enter")
+    expect(page.locator("#message")).to_contain_text("어깨")
+    page.get_by_role("button", name="다른 동작").click()
+    expect(page.locator("#message")).to_contain_text("손목")
+    page.locator("#eyes").check()
+    page.locator("#drink").check()
+    expect(page.locator("#waterStatus")).to_contain_text("분 뒤")
+    page.locator("#eyes").uncheck()
+    page.locator("#drink").uncheck()
     page.locator("#start").click()
     expect(page.locator("#timerState")).to_have_text("집중 중")
     page.locator("#reset").click()

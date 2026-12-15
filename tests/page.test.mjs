@@ -71,3 +71,36 @@ test('반복 해제 시 한 번만 안내하고 늦어진 알림은 몰아서 �
   assert.equal(get('count').textContent, '00:00');
   assert.equal(spoken.length, 2);
 });
+
+test('집중 종료, 눈 휴식, 물 마시기가 겹치면 순서대로 안내한다', () => {
+  const {get, spoken, advance} = startPage();
+  get('duration').value = '20분';
+  get('duration').onchange();
+  get('eyes').checked = true;
+  get('eyes').onchange();
+  get('drinkInterval').value = '20';
+  get('drink').checked = true;
+  get('drink').onchange();
+  get('start').onclick();
+  advance(1200000);
+  assert.match(spoken.at(-1), /집중 시간이 끝났어요.*어깨/);
+  advance(18000);
+  assert.match(spoken.at(-1), /눈을 감고/);
+  advance(20000);
+  assert.match(spoken.at(-1), /눈을 떠/);
+  advance(9000);
+  assert.match(spoken.at(-1), /물 한 모금/);
+  get('drink').checked = false;
+  get('drink').onchange();
+  get('eyes').checked = false;
+  get('eyes').onchange();
+  assert.equal(get('waterStatus').textContent, '알림 꺼짐');
+});
+
+test('루트 HTML에 래스터 사진 없이 움직이는 벡터 그림이 들어 있다', () => {
+  assert.doesNotMatch(page, /data:image\/(?:webp|png|jpeg)|<image\b/);
+  for (const id of ['gaze', 'head', 'facePlate', 'left', 'right', 'coil', 'glass', 'torso']) {
+    assert.ok(page.includes('id="' + id + '"'));
+  }
+  assert.match(page, /대화하기/);
+});
