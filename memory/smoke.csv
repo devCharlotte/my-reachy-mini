@@ -1,0 +1,4 @@
+policy,mean_request_ms,p99_request_ms,peak_mapped_MiB,request_page_faults,mapping_hits,requests
+on_demand,1.6138,3.3424,64,2731,0,10
+lru,1.4961,3.0755,112,2730,0,10
+context,0.4255,0.9323,112,69,9,10
