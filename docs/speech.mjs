@@ -1,5 +1,13 @@
 import { enableSound, playSamples } from './sound.mjs';
 
+export function speakable(text) {
+  return text
+    .replace(/(?:(오전|오후)\s*)?(\d{1,2}):(\d{2})/g, (_, half, h, m) => (half ? half + ' ' : '') + Number(h) + '시' + (Number(m) ? ' ' + Number(m) + '분' : ''))
+    .replace(/\s*·\s*/g, ', ')
+    .replace(/분예요/g, '분이에요')
+    .replace(/!/g, '.');
+}
+
 export function koreanVoices(list) {
   const quality = v => {
     if (/natural|neural|premium|자연스러운|고급/i.test(v.name)) return 4;
@@ -97,7 +105,7 @@ function synthesisWorker() {
   };
 }
 
-export function createSpeaker(select, speed, status) {
+export function createSpeaker(select, speed, status, onVoice = () => {}) {
   const engine = window.speechSynthesis;
   let available = [];
   let output;
@@ -110,9 +118,10 @@ export function createSpeaker(select, speed, status) {
     available = koreanVoices(engine?.getVoices?.() || []);
     if (!select.replaceChildren || typeof Option === 'undefined') return;
     const previous = select.value;
-    const label = available[0] ? '자동 · ' + available[0].name : '브라우저 기본 음성';
+    const named = v => v.name.replace(/한국의/g, '한국어');
+    const label = available[0] ? '자동 · ' + named(available[0]) : '브라우저 기본 음성';
     select.replaceChildren(new Option(label, 'auto'));
-    for (const v of available) select.add(new Option(v.name, 'voice:' + v.voiceURI));
+    for (const v of available) select.add(new Option(named(v), 'voice:' + v.voiceURI));
     for (const id of ['F1', 'F2', 'M1', 'M2']) select.add(new Option('Supertonic 3 · ' + id, id));
     if ([...select.options].some(o => o.value === previous)) select.value = previous;
   }
@@ -125,6 +134,7 @@ export function createSpeaker(select, speed, status) {
     output?.stop();
     output = null;
     worker?.postMessage({id:serial});
+    onVoice(false);
   }
 
   function systemVoice(text) {
@@ -133,8 +143,12 @@ export function createSpeaker(select, speed, status) {
       return;
     }
     const line = new SpeechSynthesisUtterance(text);
+    const id = serial;
     line.lang = 'ko-KR';
     line.rate = Number(speed.value) || .96;
+    line.pitch = 1.04;
+    line.onstart = () => id === serial && onVoice(true);
+    line.onend = line.onerror = () => id === serial && onVoice(false);
     const chosen = available.find(v => select.value === 'voice:' + v.voiceURI) || available[0];
     if (chosen) line.voice = chosen;
     engine.speak(line);
@@ -155,6 +169,7 @@ export function createSpeaker(select, speed, status) {
 
   function speak(text) {
     stop();
+    text = speakable(text);
     lastText = text;
     if (!/^[FM][12]$/.test(select.value)) return systemVoice(text);
     try {
@@ -171,6 +186,8 @@ export function createSpeaker(select, speed, status) {
           clearTimeout(timeout);
           try {
             output = playSamples(data.samples, data.rate);
+            output.onended = () => data.id === serial && onVoice(false);
+            onVoice(true);
             status.textContent = 'Supertonic 3 사용 중';
           } catch { fallback(); }
         };

@@ -1,21 +1,21 @@
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 600 427" width="600" height="427" aria-hidden="true">
   <defs>
     <radialGradient id="evening" cx=".56" cy=".86" r=".9">
-      <stop stop-color="#ffe4b7"/>
-      <stop offset=".47" stop-color="#d9ab73"/>
-      <stop offset=".82" stop-color="#a36b3b"/>
-      <stop offset="1" stop-color="#724021"/>
+      <stop stop-color="#fff1d8"/>
+      <stop offset=".47" stop-color="#f0d2a6"/>
+      <stop offset=".82" stop-color="#d4a877"/>
+      <stop offset="1" stop-color="#b98a5c"/>
     </radialGradient>
     <linearGradient id="alcove">
-      <stop stop-color="#764627"/>
-      <stop offset=".4" stop-color="#522d16"/>
-      <stop offset=".48" stop-color="#82512c"/>
-      <stop offset="1" stop-color="#432513"/>
+      <stop stop-color="#c49a70"/>
+      <stop offset=".4" stop-color="#a97f58"/>
+      <stop offset=".48" stop-color="#cba57c"/>
+      <stop offset="1" stop-color="#9a7350"/>
     </linearGradient>
     <linearGradient id="oak" x2=".07" y2="1">
-      <stop stop-color="#885125"/>
-      <stop offset=".3" stop-color="#60300f"/>
-      <stop offset="1" stop-color="#341b0b"/>
+      <stop stop-color="#b37a45"/>
+      <stop offset=".3" stop-color="#8f5c30"/>
+      <stop offset="1" stop-color="#5f3a1c"/>
     </linearGradient>
     <linearGradient id="pot">
       <stop stop-color="#462618"/>
@@ -92,14 +92,14 @@
   <rect width="600" height="427" fill="url(#evening)"/>
   <g filter="url(#roomBlur)">
     <path d="M406 -12H623V440H411Z" fill="url(#alcove)"/>
-    <path d="M488 168V218M490 321V366" stroke="#271208" stroke-width="9"/>
-    <rect x="544" y="233" width="82" height="169" rx="6" fill="#170d07"/>
-    <rect x="557" y="245" width="68" height="136" fill="#0d0906"/>
+    <path d="M488 168V218M490 321V366" stroke="#7a5536" stroke-width="9"/>
+    <rect x="544" y="233" width="82" height="169" rx="6" fill="#6b4e38"/>
+    <rect x="557" y="245" width="68" height="136" fill="#4f3a2b"/>
     <path d="M417 418Q417 348 449 352Q471 354 465 421" fill="url(#pot)"/>
-    <g stroke="#644921" stroke-width="3" fill="none">
+    <g stroke="#7d6a3a" stroke-width="3" fill="none">
       <path d="M86 346Q102 266 155 221M93 334Q114 240 78 218M80 340Q42 261 19 256M86 323Q109 282 180 280"/>
     </g>
-    <g fill="#44361a">
+    <g fill="#6b7a45">
       <use xlink:href="#leaf" transform="translate(80 307) rotate(-21) scale(1.4 .95)"/>
       <use xlink:href="#leaf" transform="translate(111 271) rotate(75) scale(1.2)"/>
       <use xlink:href="#leaf" transform="translate(89 270) rotate(23)"/>

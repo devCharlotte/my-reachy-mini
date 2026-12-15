@@ -1,3 +1,10 @@
+@font-face {
+  font-family: 'HakgyoansimNadeuriTTF-B';
+  src: url('https://fastly.jsdelivr.net/gh/projectnoonnu/2408-5@1.0/HakgyoansimNadeuriTTF-B.woff2') format('woff2');
+  font-weight: 700;
+  font-display: swap;
+}
+
 * {
   box-sizing: border-box;
 }
@@ -5,7 +12,7 @@
 :root {
   color: #34251e;
   background: #f6f1e9;
-  font: 15px/1.55 "Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+  font: 15px/1.55 "HakgyoansimNadeuriTTF-B","Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
   letter-spacing: -.025em;
   --accent: #8a522b;
   --edge: #e8dfd3;
@@ -84,7 +91,7 @@ header .row {
 }
 
 .brand {
-  font: 600 24px Georgia, serif;
+  font: 700 24px 'HakgyoansimNadeuriTTF-B', sans-serif;
   letter-spacing: -.8px;
   margin-right: auto;
 }
@@ -138,6 +145,13 @@ time {
   display: block;
   width: 100%;
   height: 100%;
+}
+
+.tip {
+  margin: -6px 0 14px;
+  text-align: center;
+  font-size: 12.5px;
+  color: #d9c3a5;
 }
 
 .bubble {
@@ -552,8 +566,8 @@ input {
   transform-origin: 300px 243px;
 }
 
-#gaze {
-  transition: transform .35s ease-out;
+#robot.speaking:not(.active) #left, #robot.speaking:not(.active) #right {
+  animation: chatter .9s ease-in-out infinite alternate;
 }
 
 #left {
@@ -603,6 +617,10 @@ input {
   0%, 100% { transform: translateY(0) rotate(0); }
   38% { transform: translateY(var(--lift, 3px)) rotate(var(--roll, 4deg)); }
   72% { transform: translateY(-1px) rotate(-1deg); }
+}
+
+@keyframes chatter {
+  to { transform: rotate(calc(var(--swing) * .35)); }
 }
 
 @keyframes antenna {

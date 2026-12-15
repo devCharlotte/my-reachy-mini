@@ -5,6 +5,7 @@ import { createSpeaker } from './speech.mjs';
 import { DeskReminders } from './reminders.mjs';
 import { features, Monitor, csv, schedule } from './core.mjs';
 import { excel } from './excel.mjs';
+import { createMotion } from './motion.mjs';
 
 const $ = id => document.getElementById(id);
 const paths = {
@@ -49,7 +50,8 @@ const messages = {
   voice: '제 목소리 잘 들리세요?'
 };
 const events = [];
-const speaker = createSpeaker($('speaker'), $('rate'), $('speechState'));
+const motion = createMotion($('robot'), window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+const speaker = createSpeaker($('speaker'), $('rate'), $('speechState'), motion.talk);
 let quietUntil = 0;
 $('voiceSettings').onclick = () => $('speechDialog').showModal();
 $('closeSpeech').onclick = () => $('speechDialog').close();
@@ -196,11 +198,7 @@ function stopCamera(status = '머리와 어깨가 보이도록 앉아 주세요.
 
 function follow(nose) {
   $('robot').classList.toggle('tracking', Boolean(nose));
-  const face = $('gaze');
-  if (!face) return;
-  const dx = nose ? Math.max(-1, Math.min(1, (.5 - nose.x) * 3)) : 0;
-  const dy = nose ? Math.max(-1, Math.min(1, (nose.y - .35) * 3)) : 0;
-  face.style.transform = 'translate(' + dx * 5 + 'px,' + dy * 2 + 'px) rotate(' + dx * 3 + 'deg)';
+  motion.look(nose);
 }
 
 function observe(session) {
@@ -365,7 +363,9 @@ const prompts = [
   '잠깐 화면에서 눈을 떼고, 멀리 있는 걸 바라볼까요?',
   '어깨에 힘이 들어가 있진 않나요? 숨을 내쉬면서 툭 내려놔 봐요.',
   '지금 하던 일은 잘돼 가요? 막히는 게 있으면 잠깐 쉬었다 해도 괜찮아요.',
-  '손에 힘을 살짝 풀고, 손가락을 쭉 펴 볼까요?'
+  '손에 힘을 살짝 풀고, 손가락을 쭉 펴 볼까요?',
+  '물 마신 지 좀 됐죠? 한 모금 하고 이어 가요.',
+  '허리를 등받이에 붙이고 숨을 한 번 크게 쉬어 볼까요?'
 ];
 
 function showChoices(labels) {
@@ -412,6 +412,7 @@ function respond(input) {
     case 'cameraOff': stopCamera(); break;
     case 'calibrate': monitor = new Monitor(); break;
     case 'add': $('editor').showModal(); break;
+    case 'drank': if ($('drink').checked) setHabit('water', true, Number($('drinkInterval').value)); break;
   }
   announce(reply.event, reply.text, reply.spoken);
   showChoices(reply.choices || defaultChoices);
@@ -444,9 +445,10 @@ function cameraMessage(visible) {
   const now = Date.now();
   const quiet = listener || now < quietUntil || eyeEnd || reminders.queue.length;
   const request = reminders.observe(visible, now, quiet);
-  if (request === 'hello') announce('voice', '반가워요. 여기서 같이 집중해 봐요.');
-  if (request === 'return') announce('voice', '다시 오셨네요. 하던 일부터 천천히 이어 가요.');
-  if (request === 'checkIn') announce('voice', prompts[checkIndex++ % prompts.length]);
+  const hour = new Date().getHours();
+  if (request === 'hello') announce('voice', hour < 11 ? '좋은 아침이에요. 오늘도 옆에 있을게요.' : hour >= 22 ? '늦은 시간이네요. 오늘은 너무 오래 앉아 있지 말아요.' : '반가워요. 여기서 같이 집중해 봐요.');
+  if (request === 'return') announce('voice', reminders.awayFor > 1800000 ? '오랜만이에요. 쉬다 오셨어요? 천천히 다시 시작해요.' : '다시 오셨네요. 하던 일부터 천천히 이어 가요.');
+  if (request === 'checkIn' && !deadline) announce('voice', hour >= 23 || hour < 5 ? '밤이 깊었어요. 오늘은 어디까지 하고 마무리할지 정해 볼까요?' : prompts[checkIndex++ % prompts.length]);
 }
 
 $('checkIn').onchange = () => reminders.setCamera($('checkIn').value, Date.now());

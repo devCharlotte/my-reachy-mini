@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createConversation, parseRequest} from '../docs/conversation.mjs';
 import {DeskReminders} from '../docs/reminders.mjs';
-import {koreanVoices} from '../docs/speech.mjs';
+import {koreanVoices, speakable} from '../docs/speech.mjs';
 
 test('스트레칭 추천 뒤 다른 동작을 요청하고 다시 들을 수 있다', () => {
   const talk = createConversation();
@@ -71,4 +71,23 @@ test('사람을 연속해서 확인한 뒤에만 인사하고 주기와 끄기 �
 test('한국어 신경망 음성을 우선 선택한다', () => {
   const voices = [{name:'A',lang:'en-US'}, {name:'기본',lang:'ko_KR'}, {name:'B Natural',lang:'ko-KR'}];
   assert.deepEqual(koreanVoices(voices).map(v=>v.name), ['B Natural','기본']);
+});
+
+test('시각을 자연스럽게 읽는다', () => {
+  assert.equal(speakable('오후 3:05예요.'), '오후 3시 5분이에요.');
+  assert.equal(speakable('내일 10:00 · 점심'), '내일 10시, 점심');
+});
+
+test('부정과 완료 표현을 문맥에 맞게 받는다', () => {
+  const talk = createConversation();
+  const state = {now: new Date(2026, 11, 15, 15)};
+  assert.equal(parseRequest('물 안 마실래').kind, 'cancel');
+  assert.equal(parseRequest('스트레칭 안 할래').kind, 'cancel');
+  assert.equal(parseRequest('집중이 안 돼').kind, 'stuck');
+  assert.equal(talk('물 마셨어', state).action, 'drank');
+  talk('손목 위주로 스트레칭', state);
+  assert.match(talk('다 했어', state).text, /가벼워|돌아가/);
+  const first = talk('뭐라뭐라', state).text;
+  assert.notEqual(talk('뭐라뭐라', state).text, first);
+  assert.equal(talk('뭐라뭐라', state).action, undefined);
 });

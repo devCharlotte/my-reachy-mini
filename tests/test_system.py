@@ -36,9 +36,10 @@ class SystemTest(unittest.TestCase):
             with output.open() as file:
                 rows = list(csv.DictReader(file))
             self.assertEqual(len({r["trace_id"] for r in rows}), 1)
-            self.assertEqual({r["policy"] for r in rows}, {"context", "lru", "on_demand"})
+            self.assertEqual({r["policy"] for r in rows}, {"adaptive", "context", "lru", "on_demand"})
             for row in rows:
                 self.assertLessEqual(int(row["peak_mapped_MiB"]), 64)
+                self.assertLessEqual(float(row["mean_mapped_MiB"]), float(row["peak_mapped_MiB"]))
                 self.assertGreaterEqual(float(row["total_ms"]), float(row["prefetch_ms"]))
                 self.assertLessEqual(int(row["unused_prefetches"]), int(row["prefetches"]))
                 self.assertGreater(int(row["sampled_rss_KiB"]), 0)

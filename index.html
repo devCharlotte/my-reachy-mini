@@ -6,6 +6,13 @@
 <title>Reachy Mini · 나의 데스크</title>
 <link rel="icon" href="data:,">
 <style>
+@font-face {
+  font-family: 'HakgyoansimNadeuriTTF-B';
+  src: url('https://fastly.jsdelivr.net/gh/projectnoonnu/2408-5@1.0/HakgyoansimNadeuriTTF-B.woff2') format('woff2');
+  font-weight: 700;
+  font-display: swap;
+}
+
 * {
   box-sizing: border-box;
 }
@@ -13,7 +20,7 @@
 :root {
   color: #34251e;
   background: #f6f1e9;
-  font: 15px/1.55 "Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+  font: 15px/1.55 "HakgyoansimNadeuriTTF-B","Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
   letter-spacing: -.025em;
   --accent: #8a522b;
   --edge: #e8dfd3;
@@ -92,7 +99,7 @@ header .row {
 }
 
 .brand {
-  font: 600 24px Georgia, serif;
+  font: 700 24px 'HakgyoansimNadeuriTTF-B', sans-serif;
   letter-spacing: -.8px;
   margin-right: auto;
 }
@@ -146,6 +153,13 @@ time {
   display: block;
   width: 100%;
   height: 100%;
+}
+
+.tip {
+  margin: -6px 0 14px;
+  text-align: center;
+  font-size: 12.5px;
+  color: #d9c3a5;
 }
 
 .bubble {
@@ -560,8 +574,8 @@ input {
   transform-origin: 300px 243px;
 }
 
-#gaze {
-  transition: transform .35s ease-out;
+#robot.speaking:not(.active) #left, #robot.speaking:not(.active) #right {
+  animation: chatter .9s ease-in-out infinite alternate;
 }
 
 #left {
@@ -611,6 +625,10 @@ input {
   0%, 100% { transform: translateY(0) rotate(0); }
   38% { transform: translateY(var(--lift, 3px)) rotate(var(--roll, 4deg)); }
   72% { transform: translateY(-1px) rotate(-1deg); }
+}
+
+@keyframes chatter {
+  to { transform: rotate(calc(var(--swing) * .35)); }
 }
 
 @keyframes antenna {
@@ -1192,6 +1210,7 @@ class DeskReminders {
       return null;
     }
     const away = this.lastSeen !== null && now - this.lastSeen > 90000;
+    if (away) this.awayFor = now - this.lastSeen;
     this.lastSeen = now;
     if (this.camera === 'off') return null;
     if (away && this.camera === 'auto') this.welcomeBack = true;
@@ -1213,8 +1232,12 @@ const moves = [
   ['목', '어깨에 힘을 빼고 정면을 보세요. 편한 만큼만 왼쪽으로 고개를 돌려 오 초간 머물렀다가 돌아오세요. 오른쪽도 해 볼까요?'],
   ['등', '발바닥을 바닥에 붙이고 양팔을 가슴 앞에서 포개 보세요. 골반은 그대로 두고 상체만 양쪽으로 천천히 돌려 보세요.'],
   ['가슴', '가슴을 살짝 펴면서 양쪽 날개뼈를 등 뒤로 모아 보세요. 편하게 숨을 쉬면서 십오 초 뒤에 힘을 풀어 주세요.'],
-  ['발목', '바퀴 없는 의자에 앉아 한쪽 다리를 살짝 펴세요. 발끝을 앞으로 뻗었다가 몸 쪽으로 당겨 보세요. 반대쪽도 해 볼까요?']
+  ['발목', '바퀴 없는 의자에 앉아 한쪽 다리를 살짝 펴세요. 발끝을 앞으로 뻗었다가 몸 쪽으로 당겨 보세요. 반대쪽도 해 볼까요?'],
+  ['옆구리', '오른팔을 머리 위로 올리고 몸을 왼쪽으로 살짝 기울여 보세요. 숨을 두 번 쉬고 돌아와서 반대쪽도 해요.'],
+  ['허리', '의자 앞쪽에 앉아 두 손을 허리에 대 보세요. 가슴을 열면서 천천히 뒤로 살짝 젖혔다가 돌아오면 돼요.']
 ];
+
+const hour = now => (now instanceof Date ? now : new Date()).getHours();
 
 const koreanMinutes = {
   일: 1, 한: 1, 이: 2, 삼: 3, 오: 5, 십: 10, 십오: 15, 이십: 20, 이십오: 25,
@@ -1224,7 +1247,9 @@ const koreanMinutes = {
 function parseRequest(input) {
   const s = input.replace(/[\s.,!?~]/g, '').replace(/^(헤이)?(리치미니|리치|미니)(야|아)?/, '');
   if (/아파|통증|아프|다쳤|저려/.test(s)) return {kind: 'pain'};
-  if (/다음에할게|하지마|하지말|안할래|안할게|아니야|됐어|싫어/.test(s)) return {kind: 'cancel'};
+  if (/다음에할게|하지마|하지말|안할래|안할게|안마실|안해도|필요없|아니야|아니요|됐어|싫어|괜찮아$/.test(s)) return {kind: 'cancel'};
+  if (/물/.test(s) && /마셨|마심|먹었|마시고왔/.test(s)) return {kind: 'drank'};
+  if (/다했|따라했|해봤어|끝났어$/.test(s) && !/일정|집중/.test(s)) return {kind: 'done'};
   if (/다시말|한번더말|뭐라고|다시들려|못들었/.test(s)) return {kind: 'repeat'};
   if (/다른거|다른걸|다른동작|다른스트레칭|다음동작|하나더|또추천|^다음$/.test(s)) return {kind: 'another'};
   if (/그만|중단|멈춰|정지|중지|잠깐쉬|쉴래/.test(s)) return {kind: 'pause'};
@@ -1238,7 +1263,7 @@ function parseRequest(input) {
   if (/자세|잘앉|구부정|나보여/.test(s)) return {kind: 'posture'};
   if (/앉아|착석|앉은지/.test(s)) return {kind: 'seated'};
   if (/목말|물마|물한|수분|^물$/.test(s)) return {kind: 'water'};
-  const part = s.match(/어깨|손목|손가락|발목|종아리|목이|목좀|목풀|목스트|^목$|등이|등좀|등스트|^등$|가슴/);
+  const part = s.match(/어깨|손목|손가락|발목|종아리|옆구리|허리|목이|목좀|목풀|목스트|목위주|^목$|등이|등좀|등스트|등위주|^등$|가슴/);
   if (part || /스트레[칭치]|스트래칭|몸좀풀|몸풀|뻐근|기지개|찌뿌둥|운동추천/.test(s)) {
     const area = part?.[0].replace(/손가락/, '손목').replace(/종아리/, '발목');
     return {kind: 'stretch', index: moves.findIndex(([name]) => area?.startsWith(name))};
@@ -1256,7 +1281,7 @@ function parseRequest(input) {
   if (/도움|할수있|뭐할줄|사용법|뭐라고하면/.test(s)) return {kind: 'help'};
   if (/굿나잇|잘자|퇴근|집갈|오늘은여기까지/.test(s)) return {kind: 'bye'};
   if (/고마|감사|덕분/.test(s)) return {kind: 'thanks'};
-  if (/졸려|졸리|피곤|지쳤|힘들/.test(s)) return {kind: 'tired'};
+  if (/졸려|졸리|피곤|지쳤|힘들/.test(s)) return {kind: 'tired', hard: /힘들었|지쳤/.test(s)};
   if (/응원|잘할수|긴장|떨려|파이팅|화이팅/.test(s)) return {kind: 'cheer'};
   if (/다했|끝냈|성공했|해냈|칭찬/.test(s)) return {kind: 'done'};
   if (/이름|누구|소개해|뭐하는/.test(s)) return {kind: 'name'};
@@ -1276,14 +1301,27 @@ function createConversation() {
   let lastMove = -1;
   let pending = null;
   let lastReply;
-  let greeting = 0;
-  const greetings = ['안녕하세요. 오늘은 뭘 같이 해 볼까요?', '네, 듣고 있어요. 잠깐 쉬었다 갈까요?', '여기 있어요. 오늘 하루는 어땠어요?'];
+  let mood = null;
+  const said = new Map();
+  const vary = (key, options) => {
+    const count = said.get(key) ?? 0;
+    said.set(key, count + 1);
+    return options[count % options.length];
+  };
+  const greetings = now => {
+    const h = hour(now);
+    if (h >= 5 && h < 11) return ['좋은 아침이에요. 오늘은 뭘 먼저 해 볼까요?', '네, 듣고 있어요. 아침은 챙겨 드셨어요?'];
+    if (h >= 22 || h < 5) return ['늦게까지 하고 계시네요. 오늘은 어디까지 하고 쉴까요?', '네, 여기 있어요. 너무 무리하지는 마세요.'];
+    return ['안녕하세요. 오늘은 뭘 같이 해 볼까요?', '네, 듣고 있어요. 잠깐 쉬었다 갈까요?', '여기 있어요. 오늘 하루는 어땠어요?'];
+  };
 
   return (input, state) => {
     let request = parseRequest(input);
     if (request.kind === 'repeat' && lastReply) return {...lastReply, action: undefined};
     if (request.kind === 'yes' && pending) request = pending;
     const previous = pending;
+    const before = lastReply;
+    const now = state.now ?? new Date();
     pending = null;
     const reply = (text, event = 'voice', extra = {}) => {
       lastReply = {text, event, ...extra};
@@ -1295,21 +1333,43 @@ function createConversation() {
     };
 
     switch (request.kind) {
-      case 'hello': return reply(greetings[greeting++ % greetings.length]);
+      case 'hello': return reply(vary('hello', greetings(now)));
       case 'name': return reply('저는 리치 미니예요. 옆에서 시간을 봐 드리고, 가끔은 같이 기지개도 켜요.');
-      case 'thanks': return reply('저도 같이하니까 좋네요. 필요할 때 또 불러 주세요.');
-      case 'bye': return reply('오늘도 고생 많았어요. 내일 할 일은 내일의 우리한테 맡겨요.');
-      case 'cancel': return reply('알겠어요. 필요하면 다시 불러 주세요.');
+      case 'thanks': return reply(vary('thanks', ['저도 같이하니까 좋네요. 필요할 때 또 불러 주세요.', '천만에요. 저는 계속 여기 있을게요.', '별말씀을요. 오늘 꽤 잘하고 계세요.']));
+      case 'bye':
+        if (mood === 'tired') return reply('오늘 많이 지쳤을 텐데 끝까지 했네요. 푹 쉬고 내일 봐요.');
+        return reply(vary('bye', ['오늘도 고생 많았어요. 내일 할 일은 내일의 우리한테 맡겨요.', '수고했어요. 들어가서 따뜻한 물 한 잔 하고 쉬어요.']));
+      case 'cancel':
+        if (previous?.kind === 'stretch') return reply('괜찮아요. 대신 숨만 한 번 길게 내쉬어 볼까요?');
+        return reply(vary('cancel', ['알겠어요. 필요하면 다시 불러 주세요.', '네, 그럼 하던 거 계속해요.', '좋아요. 다음에 다시 권해 볼게요.']));
       case 'pain': return reply('아프면 동작을 멈춰 주세요. 통증이 계속되면 전문가와 상담해 보세요.');
-      case 'tired': return offer('많이 피곤하군요. 잠깐 손을 내려놓고 어깨부터 풀어 볼까요?', {kind: 'stretch', index: 0});
-      case 'stuck': return offer('딱 한 가지부터 해 봐요. 우선 오 분만 시간을 재 드릴까요?', {kind: 'start', minutes: 5});
-      case 'cheer': return reply('완벽하게 하려고 애쓰지 않아도 돼요. 일단 한 줄만 같이 시작해 봐요.');
-      case 'done': return reply('해냈네요! 잠깐 멈춰서, 오늘 끝낸 일을 하나 적어 두면 어때요?');
+      case 'tired':
+        mood = 'tired';
+        if (request.hard) return offer('오늘 많이 힘들었군요. 정말 고생했어요. 잠깐 어깨부터 같이 풀어 볼까요?', {kind: 'stretch', index: 0});
+        return offer(vary('tired', hour(now) >= 21 || hour(now) < 5 ?
+          ['오늘 많이 힘들었군요. 마무리하기 전에 어깨만 같이 풀어 볼까요?', '늦은 시간까지 수고 많았어요. 어깨 한 번 돌리고 정리할까요?'] :
+          ['많이 피곤하군요. 잠깐 손을 내려놓고 어깨부터 풀어 볼까요?', '고생 많았어요. 일 분만 쉬면서 어깨를 풀어 볼까요?']), {kind: 'stretch', index: 0});
+      case 'stuck':
+        mood = 'stuck';
+        return offer(vary('stuck', ['딱 한 가지부터 해 봐요. 우선 오 분만 시간을 재 드릴까요?', '그럴 때 있죠. 제일 작은 일 하나만 골라서 오 분만 해 볼까요?']), {kind: 'start', minutes: 5});
+      case 'cheer': return reply(vary('cheer', ['완벽하게 하려고 애쓰지 않아도 돼요. 일단 한 줄만 같이 시작해 봐요.', '지금까지 해 온 것만 봐도 충분히 잘하고 있어요.', '떨리는 건 그만큼 신경 쓰고 있다는 뜻이에요. 천천히 해요.']));
+      case 'done':
+        if (before?.event === 'stretch') return reply(vary('moved', ['잘했어요. 몸이 조금 가벼워졌나요?', '좋아요. 이제 다시 하던 일로 돌아가 볼까요?']), 'voice', {choices: ['다른 동작', '25분만 집중할래']});
+        if (mood === 'stuck') {
+          mood = null;
+          return reply('막혔던 걸 결국 해냈네요. 이 흐름 그대로 조금만 더 가 볼까요?');
+        }
+        return reply(vary('done', ['해냈네요! 잠깐 멈춰서, 오늘 끝낸 일을 하나 적어 두면 어때요?', '수고했어요. 잠깐 숨 돌리고 다음 거 해요.']));
+      case 'drank': return reply(vary('drank', ['잘했어요. 다음 물 알림은 처음부터 다시 셀게요.', '좋아요. 다음 알림까지 시간을 새로 잴게요.']), 'ready', {action: 'drank'});
+      case 'yes': return reply('좋아요. 뭐부터 해 볼까요?', 'voice', {choices: ['스트레칭 추천해 줘', '25분만 집중할래', '물 마셨어']});
       case 'quiz':
         pending = {kind: 'answer'};
         return reply('가벼운 퀴즈 하나 낼게요. 컴퓨터가 제일 좋아하는 간식은 뭘까요?', 'voice', {choices: ['정답 알려 줘']});
       case 'answer': return reply(previous?.kind === 'answer' ? '바로 쿠키예요. 브라우저에 잔뜩 저장해 두잖아요.' : '궁금한 걸 다시 한번 이야기해 주실래요?');
-      case 'time': return reply(state.now.toLocaleTimeString('ko-KR', {hour:'numeric', minute:'2-digit'}) + '예요.');
+      case 'time': {
+        const h = now.getHours(), m = now.getMinutes();
+        return reply((h < 12 ? '오전 ' : '오후 ') + ((h + 11) % 12 + 1) + '시' + (m ? ' ' + m + '분' : '') + '이에요.');
+      }
       case 'date': return reply('오늘은 ' + state.now.toLocaleDateString('ko-KR', {month:'long', day:'numeric', weekday:'long'}) + '이에요.');
       case 'schedule': {
         if (!state.items.length) return reply('아직 등록한 일정이 없어요. 아래에서 추가해 볼까요?');
@@ -1353,14 +1413,15 @@ function createConversation() {
         if (!state.visible || state.seated == null) return reply('착석 시간은 골반과 무릎까지 보여야 잴 수 있어요.');
         if (!state.seated) return reply('지금은 앉아 있는 자세로 보이지 않아요.');
         return reply(state.seconds < 60 ? '앉아 있는 걸 확인한 지 아직 일 분이 안 됐어요.' : '약 ' + Math.floor(state.seconds / 60) + '분째 앉아 계세요.');
-      case 'water': return reply('잠깐 물 한 모금 마시고 할까요?', 'water');
+      case 'water': return reply(vary('water', ['잠깐 물 한 모금 마시고 할까요?', '목 마르기 전에 한 모금 마셔 두면 좋아요.']), 'water', {choices: ['물 마셨어', '다음에 할게']});
       case 'another':
       case 'stretch': {
+        const again = request.index >= 0 && request.index === lastMove && before?.event === 'stretch';
         lastMove = request.index >= 0 ? request.index : (lastMove + 1) % moves.length;
         const [area, message] = moves[lastMove];
-        return reply(message, 'stretch', {area, choices:['다른 동작', '다시 말해 줘', '다 했어']});
+        return reply((again ? '좋아요, ' + area + ' 쪽을 한 번 더 해 볼게요. ' : '') + message, 'stretch', {area, choices:['다른 동작', '다시 말해 줘', '다 했어']});
       }
-      default: return reply('스트레칭을 추천하거나 시간을 재 드릴 수 있어요. 뭘 해 볼까요?', 'voice',
+      default: return reply(vary('unknown', ['제가 잘 못 알아들었어요. 스트레칭이나 집중 시간이라면 도와 드릴 수 있어요.', '음, 그건 아직 잘 모르겠어요. 이런 건 어때요?', '다시 한번 짧게 말해 주실래요? 아니면 아래에서 골라 주세요.']), 'voice',
         {choices:['스트레칭 추천해 줘', '25분만 집중할래', '다음 일정은?', '응원해 줘']});
     }
   };
@@ -1402,6 +1463,14 @@ function playSamples(samples, sampleRate) {
   return source;
 }
 
+
+function speakable(text) {
+  return text
+    .replace(/(?:(오전|오후)\s*)?(\d{1,2}):(\d{2})/g, (_, half, h, m) => (half ? half + ' ' : '') + Number(h) + '시' + (Number(m) ? ' ' + Number(m) + '분' : ''))
+    .replace(/\s*·\s*/g, ', ')
+    .replace(/분예요/g, '분이에요')
+    .replace(/!/g, '.');
+}
 
 function koreanVoices(list) {
   const quality = v => {
@@ -1500,7 +1569,7 @@ function synthesisWorker() {
   };
 }
 
-function createSpeaker(select, speed, status) {
+function createSpeaker(select, speed, status, onVoice = () => {}) {
   const engine = window.speechSynthesis;
   let available = [];
   let output;
@@ -1513,9 +1582,10 @@ function createSpeaker(select, speed, status) {
     available = koreanVoices(engine?.getVoices?.() || []);
     if (!select.replaceChildren || typeof Option === 'undefined') return;
     const previous = select.value;
-    const label = available[0] ? '자동 · ' + available[0].name : '브라우저 기본 음성';
+    const named = v => v.name.replace(/한국의/g, '한국어');
+    const label = available[0] ? '자동 · ' + named(available[0]) : '브라우저 기본 음성';
     select.replaceChildren(new Option(label, 'auto'));
-    for (const v of available) select.add(new Option(v.name, 'voice:' + v.voiceURI));
+    for (const v of available) select.add(new Option(named(v), 'voice:' + v.voiceURI));
     for (const id of ['F1', 'F2', 'M1', 'M2']) select.add(new Option('Supertonic 3 · ' + id, id));
     if ([...select.options].some(o => o.value === previous)) select.value = previous;
   }
@@ -1528,6 +1598,7 @@ function createSpeaker(select, speed, status) {
     output?.stop();
     output = null;
     worker?.postMessage({id:serial});
+    onVoice(false);
   }
 
   function systemVoice(text) {
@@ -1536,8 +1607,12 @@ function createSpeaker(select, speed, status) {
       return;
     }
     const line = new SpeechSynthesisUtterance(text);
+    const id = serial;
     line.lang = 'ko-KR';
     line.rate = Number(speed.value) || .96;
+    line.pitch = 1.04;
+    line.onstart = () => id === serial && onVoice(true);
+    line.onend = line.onerror = () => id === serial && onVoice(false);
     const chosen = available.find(v => select.value === 'voice:' + v.voiceURI) || available[0];
     if (chosen) line.voice = chosen;
     engine.speak(line);
@@ -1558,6 +1633,7 @@ function createSpeaker(select, speed, status) {
 
   function speak(text) {
     stop();
+    text = speakable(text);
     lastText = text;
     if (!/^[FM][12]$/.test(select.value)) return systemVoice(text);
     try {
@@ -1574,6 +1650,8 @@ function createSpeaker(select, speed, status) {
           clearTimeout(timeout);
           try {
             output = playSamples(data.samples, data.rate);
+            output.onended = () => data.id === serial && onVoice(false);
+            onVoice(true);
             status.textContent = 'Supertonic 3 사용 중';
           } catch { fallback(); }
         };
@@ -1587,6 +1665,47 @@ function createSpeaker(select, speed, status) {
   refreshVoices();
   engine?.addEventListener?.('voiceschanged', refreshVoices);
   return {speak, stop, unload};
+}
+
+function createMotion(robot, still) {
+  const pose = {x: 0, y: 0, vx: 0, vy: 0};
+  let target = null;
+  let wander = {x: 0, y: 0};
+  let nextWander = 0;
+  let talking = false;
+
+  function frame(time) {
+    const face = robot.querySelector('#gaze');
+    if (face) {
+      if (time > nextWander) {
+        wander = {x: (Math.random() - .5) * .5, y: (Math.random() - .5) * .3};
+        nextWander = time + 2500 + Math.random() * 5000;
+      }
+      const goal = target || (robot.classList.contains('listening') ? {x: -.1, y: .25} : wander);
+      pose.vx = pose.vx * .8 + (goal.x - pose.x) * .045;
+      pose.vy = pose.vy * .8 + (goal.y - pose.y) * .045;
+      pose.x += pose.vx;
+      pose.y += pose.vy;
+      const breath = Math.sin(time / 1500) * .5;
+      const nod = talking ? Math.sin(time / 210) * .9 : 0;
+      face.style.transform = 'translate(' + (pose.x * 5).toFixed(2) + 'px,' + (pose.y * 2 + breath).toFixed(2) + 'px) rotate(' + (pose.x * 3 + nod).toFixed(2) + 'deg)';
+    }
+    requestAnimationFrame(frame);
+  }
+
+  if (!still && typeof requestAnimationFrame === 'function') requestAnimationFrame(frame);
+  return {
+    look(point) {
+      target = point && {
+        x: Math.max(-1, Math.min(1, (.5 - point.x) * 3)),
+        y: Math.max(-1, Math.min(1, (point.y - .35) * 3))
+      };
+    },
+    talk(on) {
+      talking = on;
+      robot.classList.toggle('speaking', on);
+    }
+  };
 }
 
 
@@ -1633,7 +1752,8 @@ const messages = {
   voice: '제 목소리 잘 들리세요?'
 };
 const events = [];
-const speaker = createSpeaker($('speaker'), $('rate'), $('speechState'));
+const motion = createMotion($('robot'), window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+const speaker = createSpeaker($('speaker'), $('rate'), $('speechState'), motion.talk);
 let quietUntil = 0;
 $('voiceSettings').onclick = () => $('speechDialog').showModal();
 $('closeSpeech').onclick = () => $('speechDialog').close();
@@ -1780,11 +1900,7 @@ function stopCamera(status = '머리와 어깨가 보이도록 앉아 주세요.
 
 function follow(nose) {
   $('robot').classList.toggle('tracking', Boolean(nose));
-  const face = $('gaze');
-  if (!face) return;
-  const dx = nose ? Math.max(-1, Math.min(1, (.5 - nose.x) * 3)) : 0;
-  const dy = nose ? Math.max(-1, Math.min(1, (nose.y - .35) * 3)) : 0;
-  face.style.transform = 'translate(' + dx * 5 + 'px,' + dy * 2 + 'px) rotate(' + dx * 3 + 'deg)';
+  motion.look(nose);
 }
 
 function observe(session) {
@@ -1949,7 +2065,9 @@ const prompts = [
   '잠깐 화면에서 눈을 떼고, 멀리 있는 걸 바라볼까요?',
   '어깨에 힘이 들어가 있진 않나요? 숨을 내쉬면서 툭 내려놔 봐요.',
   '지금 하던 일은 잘돼 가요? 막히는 게 있으면 잠깐 쉬었다 해도 괜찮아요.',
-  '손에 힘을 살짝 풀고, 손가락을 쭉 펴 볼까요?'
+  '손에 힘을 살짝 풀고, 손가락을 쭉 펴 볼까요?',
+  '물 마신 지 좀 됐죠? 한 모금 하고 이어 가요.',
+  '허리를 등받이에 붙이고 숨을 한 번 크게 쉬어 볼까요?'
 ];
 
 function showChoices(labels) {
@@ -1996,6 +2114,7 @@ function respond(input) {
     case 'cameraOff': stopCamera(); break;
     case 'calibrate': monitor = new Monitor(); break;
     case 'add': $('editor').showModal(); break;
+    case 'drank': if ($('drink').checked) setHabit('water', true, Number($('drinkInterval').value)); break;
   }
   announce(reply.event, reply.text, reply.spoken);
   showChoices(reply.choices || defaultChoices);
@@ -2028,9 +2147,10 @@ function cameraMessage(visible) {
   const now = Date.now();
   const quiet = listener || now < quietUntil || eyeEnd || reminders.queue.length;
   const request = reminders.observe(visible, now, quiet);
-  if (request === 'hello') announce('voice', '반가워요. 여기서 같이 집중해 봐요.');
-  if (request === 'return') announce('voice', '다시 오셨네요. 하던 일부터 천천히 이어 가요.');
-  if (request === 'checkIn') announce('voice', prompts[checkIndex++ % prompts.length]);
+  const hour = new Date().getHours();
+  if (request === 'hello') announce('voice', hour < 11 ? '좋은 아침이에요. 오늘도 옆에 있을게요.' : hour >= 22 ? '늦은 시간이네요. 오늘은 너무 오래 앉아 있지 말아요.' : '반가워요. 여기서 같이 집중해 봐요.');
+  if (request === 'return') announce('voice', reminders.awayFor > 1800000 ? '오랜만이에요. 쉬다 오셨어요? 천천히 다시 시작해요.' : '다시 오셨네요. 하던 일부터 천천히 이어 가요.');
+  if (request === 'checkIn' && !deadline) announce('voice', hour >= 23 || hour < 5 ? '밤이 깊었어요. 오늘은 어디까지 하고 마무리할지 정해 볼까요?' : prompts[checkIndex++ % prompts.length]);
 }
 
 $('checkIn').onchange = () => reminders.setCamera($('checkIn').value, Date.now());
@@ -2260,21 +2380,21 @@ clock();
       <div id="robot" role="img" aria-label="책상 위의 가상 리치 미니"><svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 600 427" width="600" height="427" aria-hidden="true">
   <defs>
     <radialGradient id="evening" cx=".56" cy=".86" r=".9">
-      <stop stop-color="#ffe4b7"/>
-      <stop offset=".47" stop-color="#d9ab73"/>
-      <stop offset=".82" stop-color="#a36b3b"/>
-      <stop offset="1" stop-color="#724021"/>
+      <stop stop-color="#fff1d8"/>
+      <stop offset=".47" stop-color="#f0d2a6"/>
+      <stop offset=".82" stop-color="#d4a877"/>
+      <stop offset="1" stop-color="#b98a5c"/>
     </radialGradient>
     <linearGradient id="alcove">
-      <stop stop-color="#764627"/>
-      <stop offset=".4" stop-color="#522d16"/>
-      <stop offset=".48" stop-color="#82512c"/>
-      <stop offset="1" stop-color="#432513"/>
+      <stop stop-color="#c49a70"/>
+      <stop offset=".4" stop-color="#a97f58"/>
+      <stop offset=".48" stop-color="#cba57c"/>
+      <stop offset="1" stop-color="#9a7350"/>
     </linearGradient>
     <linearGradient id="oak" x2=".07" y2="1">
-      <stop stop-color="#885125"/>
-      <stop offset=".3" stop-color="#60300f"/>
-      <stop offset="1" stop-color="#341b0b"/>
+      <stop stop-color="#b37a45"/>
+      <stop offset=".3" stop-color="#8f5c30"/>
+      <stop offset="1" stop-color="#5f3a1c"/>
     </linearGradient>
     <linearGradient id="pot">
       <stop stop-color="#462618"/>
@@ -2351,14 +2471,14 @@ clock();
   <rect width="600" height="427" fill="url(#evening)"/>
   <g filter="url(#roomBlur)">
     <path d="M406 -12H623V440H411Z" fill="url(#alcove)"/>
-    <path d="M488 168V218M490 321V366" stroke="#271208" stroke-width="9"/>
-    <rect x="544" y="233" width="82" height="169" rx="6" fill="#170d07"/>
-    <rect x="557" y="245" width="68" height="136" fill="#0d0906"/>
+    <path d="M488 168V218M490 321V366" stroke="#7a5536" stroke-width="9"/>
+    <rect x="544" y="233" width="82" height="169" rx="6" fill="#6b4e38"/>
+    <rect x="557" y="245" width="68" height="136" fill="#4f3a2b"/>
     <path d="M417 418Q417 348 449 352Q471 354 465 421" fill="url(#pot)"/>
-    <g stroke="#644921" stroke-width="3" fill="none">
+    <g stroke="#7d6a3a" stroke-width="3" fill="none">
       <path d="M86 346Q102 266 155 221M93 334Q114 240 78 218M80 340Q42 261 19 256M86 323Q109 282 180 280"/>
     </g>
-    <g fill="#44361a">
+    <g fill="#6b7a45">
       <use xlink:href="#leaf" transform="translate(80 307) rotate(-21) scale(1.4 .95)"/>
       <use xlink:href="#leaf" transform="translate(111 271) rotate(75) scale(1.2)"/>
       <use xlink:href="#leaf" transform="translate(89 270) rotate(23)"/>
@@ -2421,6 +2541,7 @@ clock();
         <button data-event="water"><i data-icon="water"></i>물 마시기</button>
         <button id="talk" aria-controls="conversation" aria-expanded="false" aria-label="대화하기" title="대화하기"><i data-icon="mic"></i>대화하기</button>
       </div>
+      <p class="tip">스트레칭을 누를 때마다 다른 동작을 하나씩 추천해요.</p>
       <div id="conversation" hidden>
         <div id="choices"></div>
         <form id="chatForm">

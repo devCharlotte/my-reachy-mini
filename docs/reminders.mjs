@@ -50,6 +50,7 @@ export class DeskReminders {
       return null;
     }
     const away = this.lastSeen !== null && now - this.lastSeen > 90000;
+    if (away) this.awayFor = now - this.lastSeen;
     this.lastSeen = now;
     if (this.camera === 'off') return null;
     if (away && this.camera === 'auto') this.welcomeBack = true;

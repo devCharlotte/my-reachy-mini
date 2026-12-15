@@ -13,7 +13,7 @@ function startPage() {
 
   function element() {
     return {
-      classList: {remove() {}, add() {}},
+      classList: {remove() {}, add() {}, toggle() {}, contains() {}},
       dataset: {},
       style: {},
       replaceChildren() {},

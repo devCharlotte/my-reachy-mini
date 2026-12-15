@@ -5,6 +5,7 @@
 #include <fstream>
 #include <iostream>
 #include <map>
+#include <set>
 #include <sstream>
 #include <stdexcept>
 #include <string>
@@ -36,6 +37,7 @@ struct Mapping {
 
 struct WorkingSet {
     std::map<string, Mapping> models;
+    std::set<string> keep;
     size_t limit, mapped = 0, peak = 0, tick = 0;
     int issued = 0, used = 0, hintErrors = 0;
     unsigned long checksum = 0;
@@ -49,6 +51,12 @@ struct WorkingSet {
         models.erase(name);
     }
 
+    void shrink() {
+        for (auto it = models.begin(); it != models.end();) {
+            auto name = (it++)->first;
+            if (!keep.count(name)) release(name);
+        }
+    }
     void clear() {
         while (!models.empty()) release(models.begin()->first);
     }
@@ -58,13 +66,16 @@ struct WorkingSet {
         if (!models.count(name)) {
             int fd = open(name.c_str(), O_RDONLY);
             struct stat info{};
-            if (fd < 0 || fstat(fd, &info) || info.st_size <= 0)
-                throw std::runtime_error("Missing model file");
+            if (fd < 0) throw std::runtime_error("Missing model file");
+            if (fstat(fd, &info) || info.st_size <= 0 || static_cast<size_t>(info.st_size) > limit) {
+                close(fd);
+                throw std::runtime_error(info.st_size > 0 ? "Mapping exceeds budget" : "Missing model file");
+            }
             size_t bytes = info.st_size;
-            if (bytes > limit) throw std::runtime_error("Mapping exceeds budget");
             while (mapped + bytes > limit) {
-                auto victim = std::min_element(models.begin(), models.end(), [](auto& a, auto& b) {
-                    return a.second.lastUse < b.second.lastUse;
+                auto victim = std::min_element(models.begin(), models.end(), [this](auto& a, auto& b) {
+                    bool keepA = keep.count(a.first), keepB = keep.count(b.first);
+                    return keepA != keepB ? keepB : a.second.lastUse < b.second.lastUse;
                 });
                 release(victim->first);
             }
@@ -120,8 +131,27 @@ int main(int argc, char** argv) try {
     string policy = argv[1];
     WorkingSet cache(std::stoul(argv[2]) * MiB);
     bool sample = string(argv[3]) == "sample";
-    std::vector<string> trace;
-    for (string name; std::cin >> name;) trace.push_back(name);
+    std::vector<string> trace, scenes;
+    string scene = "unknown";
+    for (string token; std::cin >> token;) {
+        if (token[0] == '@') {
+            scene = token.substr(1);
+            continue;
+        }
+        trace.push_back(token);
+        scenes.push_back(scene);
+    }
+    bool adaptive = policy == "adaptive";
+    std::map<string, std::map<string, int>> learned;
+    std::map<string, std::set<string>> residents;
+    auto predict = [&](size_t i) {
+        auto found = learned.find(scenes[i] + '/' + trace[i]);
+        if (!adaptive || found == learned.end()) return prediction.at(trace[i]);
+        return std::max_element(found->second.begin(), found->second.end(), [](auto& a, auto& b) {
+            return a.second < b.second;
+        })->first;
+    };
+    double mappedSum = 0;
     if (trace.empty()) return 2;
     Samples samples;
     std::vector<double> latency;
@@ -133,14 +163,24 @@ int main(int argc, char** argv) try {
     const auto start = Clock::now();
     for (size_t i = 0; i < trace.size(); ++i) {
         const auto& name = trace[i];
+        if (adaptive) {
+            if (i) ++learned[scenes[i - 1] + '/' + trace[i - 1]][name];
+            if (!i || scenes[i] != scenes[i - 1]) {
+                cache.keep = residents[scenes[i]];
+                if (scenes[i] == "ready") cache.shrink();
+            }
+            residents[scenes[i]].insert(name);
+            cache.keep.insert(name);
+        }
         auto request = Clock::now();
         hits += cache.models.count(name);
         cache.load(name, false);
         latency.push_back(milliseconds(request));
         if (sample) samples.record(cache);
         if (policy == "on_demand") cache.release(name);
-        if (policy == "context" && i + 1 < trace.size()) {
-            const auto& next = prediction.at(name);
+        if ((policy == "context" || adaptive) && i + 1 < trace.size()) {
+            const auto next = predict(i);
+            if (adaptive) cache.keep.insert(next);
             ++predictions;
             correct += next == trace[i + 1];
             if (!cache.models.count(next)) {
@@ -150,6 +190,7 @@ int main(int argc, char** argv) try {
                 if (sample) samples.record(cache);
             }
         }
+        mappedSum += cache.mapped;
     }
     cache.clear();
     double totalMs = milliseconds(start);
@@ -159,7 +200,7 @@ int main(int argc, char** argv) try {
         std::cout << samples.rss << ',' << samples.pss << ',' << samples.cached / 1024;
     } else {
         std::cout << trace.size() << ',' << totalMs << ',' << latency[std::ceil(.99 * latency.size()) - 1]
-                  << ',' << prefetchMs << ',' << cache.peak / MiB << ',' << hits
+                  << ',' << prefetchMs << ',' << cache.peak / MiB << ',' << mappedSum / trace.size() / MiB << ',' << hits
                   << ',' << after.ru_minflt - before.ru_minflt << ',' << after.ru_majflt - before.ru_majflt
                   << ',' << predictions << ',' << correct << ',' << cache.issued
                   << ',' << cache.issued - cache.used << ',' << cache.hintErrors;

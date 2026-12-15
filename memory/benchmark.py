@@ -21,7 +21,7 @@ SCENES = {
 }
 COLUMNS = (
     "trial order seed trace_id budget_MiB policy requests total_ms p99_request_ms "
-    "prefetch_ms peak_mapped_MiB mapping_hits minor_faults major_faults predictions "
+    "prefetch_ms peak_mapped_MiB mean_mapped_MiB mapping_hits minor_faults major_faults predictions "
     "correct prefetches unused_prefetches hint_errors sampled_rss_KiB sampled_pss_KiB "
     "sampled_mincore_KiB"
 ).split()
@@ -36,7 +36,7 @@ def make_trace(args):
     else:
         rng = Random(args.seed)
         events = rng.choices(["focus", "posture", "stretch", "water"], [6, 2, 1, 1], k=args.cycles)
-    return " ".join(name for event in events for name in SCENES[event])
+    return " ".join(token for event in events for token in ["@" + event, *SCENES[event]])
 
 
 def prepare(folder):
@@ -66,7 +66,7 @@ def benchmark(args):
     with TemporaryDirectory() as directory:
         binary = prepare(Path(directory))
         for trial in range(1, args.repeats + 1):
-            policies = ["on_demand", "lru", "context"]
+            policies = ["on_demand", "lru", "context", "adaptive"]
             rng.shuffle(policies)
             for order, policy in enumerate(policies, 1):
                 timing = run(binary, policy, args.budget, trace, "timing")
