@@ -63,7 +63,9 @@ function announce(event, text = messages[event]) {
   robot.dataset.event = event;
   robot.classList.remove('active');
   robot.getBoundingClientRect();
-  robot.classList.add('active');
+  if (!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+    robot.classList.add('active');
+  }
   if ($('bell').checked && ['schedule', 'stretch', 'water', 'posture'].includes(event)) chime();
   if (voice) {
     speechSynthesis.cancel();
@@ -152,7 +154,7 @@ const video = $('video');
 let current = null;
 let monitor = new Monitor();
 
-function stopCamera(status = '카메라로 머리와 어깨의 위치 변화를 살펴봐요.') {
+function stopCamera(status = '머리와 어깨가 보이도록 앉아 주세요.') {
   follow(null);
   const old = current;
   current = null;
@@ -169,11 +171,12 @@ function stopCamera(status = '카메라로 머리와 어깨의 위치 변화를 
 }
 
 function follow(nose) {
+  $('robot').classList.toggle('tracking', Boolean(nose));
   const face = $('gaze');
   if (!face) return;
   const dx = nose ? Math.max(-1, Math.min(1, (.5 - nose.x) * 3)) : 0;
   const dy = nose ? Math.max(-1, Math.min(1, (nose.y - .35) * 3)) : 0;
-  face.style.transform = 'translate(' + dx * 10 + 'px,' + dy * 5 + 'px) rotate(' + dx * 6 + 'deg)';
+  face.style.transform = 'translate(' + dx * 5 + 'px,' + dy * 2 + 'px) rotate(' + dx * 3 + 'deg)';
 }
 
 function observe(session) {
@@ -251,7 +254,7 @@ function refresh() {
   if (!items.length) {
     const empty = document.createElement('p');
     empty.className = 'empty';
-    empty.textContent = '물 마시기, 점심 산책, 복약 확인 등 잊기 쉬운 일정을 추가해 보세요.';
+    empty.textContent = '자주 잊는 일정을 추가해 보세요.';
     list.append(empty);
   }
   for (const item of items) {
@@ -358,7 +361,9 @@ $('talk').onclick = async () => {
   recognition.onerror = () => {
     $('message').textContent = '마이크 권한과 한국어 음성 인식 지원을 확인해 주세요.';
   };
+  recognition.onspeechend = () => $('robot').classList.remove('listening');
   recognition.onend = () => {
+    $('robot').classList.remove('listening');
     listener = null;
     $('talk').innerHTML = icon('mic') + '말 걸기';
     $('talk').setAttribute('aria-label', '말 걸기');
@@ -366,6 +371,7 @@ $('talk').onclick = async () => {
   try {
     recognition.start();
     listener = recognition;
+    $('robot').classList.add('listening');
     $('message').textContent = '듣고 있어요. “집중 시작”이라고 말해 보세요.';
     $('talk').textContent = '듣기 중지';
     $('talk').setAttribute('aria-label', '듣기 중지');

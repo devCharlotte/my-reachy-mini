@@ -10,15 +10,27 @@
 </head>
 <body>
 <header><div class="wrap row">
-  <div class="brand"><svg viewBox="0 0 46 42" width="43" aria-hidden="true"><path d="M14 15 8 5m24 10 6-10" stroke="#322c2b" stroke-width="3" stroke-linecap="round"/><rect x="2" y="10" width="42" height="29" rx="13" fill="#ff7847"/><g fill="#352c28"><circle cx="15" cy="24" r="5"/><circle cx="31" cy="24" r="5"/></g></svg>Reachy Mini</div>
+  <div class="brand">
+    <svg viewBox="0 0 46 42" width="42" aria-hidden="true">
+      <path d="M11 16 9 3m26 13L33 2" stroke="#553c2b" stroke-width="1.6" stroke-linecap="round"/>
+      <rect x="3" y="13" width="40" height="26" rx="9" fill="#e2c49d"/>
+      <path d="M15 26H31" stroke="#422c20" stroke-width="2"/>
+      <circle cx="15" cy="26" r="5.7" fill="#362319"/>
+      <circle cx="31" cy="26" r="5" fill="#362319"/>
+    </svg>
+    Reachy Mini
+  </div>
   <time id="clock"></time>
   <button id="voice" aria-pressed="true"><i data-icon="sound"></i><span>음성 켜짐</span></button>
 </div></header>
 <main class="wrap">
   <div class="layout">
     <section class="stage" aria-label="가상 리치 미니">
-      <div class="bubble" aria-live="polite" id="message">안녕하세요! 오늘도 함께 집중해 볼까요?</div>
       <div id="robot" role="img" aria-label="책상 위의 가상 리치 미니"></div>
+      <div class="bubble" aria-live="polite">
+        <span class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+        <span id="message">안녕하세요! 오늘도 함께 집중해 볼까요?</span>
+      </div>
       <div class="try">
         <button data-event="posture"><i data-icon="person"></i>자세 확인</button>
         <button data-event="stretch"><i data-icon="stretch"></i>스트레칭</button>
@@ -32,7 +44,7 @@
           <select id="duration" aria-label="집중 시간"><option>10분</option><option>25분</option><option>30분</option><option selected>50분</option><option>60분</option><option>90분</option><option>1분</option></select>
         </div>
         <div class="dial">
-          <svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="93" stroke="#f1ece7"/><circle id="ring" cx="100" cy="100" r="93" pathLength="100" stroke-dasharray="100" stroke-linecap="round" stroke="#fc7845"/></svg>
+          <svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="93" stroke="#ede4d7"/><circle id="ring" cx="100" cy="100" r="93" pathLength="100" stroke-dasharray="100" stroke-linecap="round" stroke="#ad7544"/></svg>
           <div><b id="count">50:00</b><small id="timerState">휴식 알림까지</small></div>
         </div>
         <div class="options">
@@ -44,7 +56,7 @@
       </section>
       <section class="card camera">
         <div class="row"><h2><i data-icon="cam"></i>자세 모니터링</h2><small class="pill" id="mode">꺼짐</small></div>
-        <p id="status" role="status">카메라로 머리와 어깨의 위치 변화를 살펴봐요.</p>
+        <p id="status" role="status">머리와 어깨가 보이도록 앉아 주세요.</p>
         <video id="video" hidden autoplay muted playsinline></video>
         <div class="row"><button id="camera"><i data-icon="video"></i>카메라 켜기</button><button id="cal" hidden>다시 보정</button></div>
       </section>
@@ -58,9 +70,9 @@
     <div id="syncBar" hidden class="row"><small id="syncState" role="status"></small><button id="syncNow">새로고침</button><button id="unlink">연결 끊기</button></div>
     <div id="list"></div>
     <p id="feedback" role="status"></p>
-    <small>매일 같은 시각에 이 탭에서 알립니다. 새로고침하면 일정이 지워집니다. <a href="sample.csv" download>CSV 양식</a></small>
+    <small>매일 반복 · 새로고침 시 초기화 <a href="sample.csv" download>CSV 양식</a></small>
   </section>
-  <footer class="row"><small>가상 로봇 · 생활 습관 안내용이며 의료 진단이나 필수 복약 알림에는 적합하지 않습니다.</small>
+  <footer class="row"><small>생활 습관 알림용</small>
     <button id="export" disabled title="영상, 시각, 일정 내용을 제외한 동작 이름만 저장합니다."><i data-icon="download"></i>동작 기록 저장</button>
   </footer>
 </main>
