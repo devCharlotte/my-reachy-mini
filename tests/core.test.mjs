@@ -55,7 +55,7 @@ test('엑셀 시간, UTF-8 BOM, 따옴표, 쉼표와 잘못된 시각을 처리�
 });
 
 import { sheetSource, readSheet } from '../docs/sheets.mjs';
-import { speechCommand } from '../docs/sound.mjs';
+import { speechCommand } from '../docs/conversation.mjs';
 
 test('음성 명령은 중지를 시작보다 먼저 처리한다', () => {
   assert.equal(speechCommand('집중 시작'), 'start');

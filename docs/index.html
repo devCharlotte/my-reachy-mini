@@ -21,6 +21,7 @@
     Reachy Mini
   </div>
   <time id="clock"></time>
+  <button id="voiceSettings" title="목소리 설정" aria-label="목소리 설정"><i data-icon="tune"></i></button>
   <button id="voice" aria-pressed="true"><i data-icon="sound"></i><span>음성 켜짐</span></button>
 </div></header>
 <main class="wrap">
@@ -29,19 +30,27 @@
       <div id="robot" role="img" aria-label="책상 위의 가상 리치 미니"></div>
       <div class="bubble" aria-live="polite">
         <span class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
-        <span id="message">안녕하세요! 오늘도 함께 집중해 볼까요?</span>
+        <span id="message">안녕하세요. 오늘은 뭘 같이 해 볼까요?</span>
       </div>
       <div class="try">
         <button data-event="posture"><i data-icon="person"></i>자세 확인</button>
         <button data-event="stretch"><i data-icon="stretch"></i>스트레칭</button>
         <button data-event="water"><i data-icon="water"></i>물 마시기</button>
-        <button id="talk" aria-label="말 걸기" title="말 걸기"><i data-icon="mic"></i>말 걸기</button>
+        <button id="talk" aria-controls="conversation" aria-expanded="false" aria-label="대화하기" title="대화하기"><i data-icon="mic"></i>대화하기</button>
+      </div>
+      <div id="conversation" hidden>
+        <div id="choices"></div>
+        <form id="chatForm">
+          <button type="button" id="mic" aria-label="음성 입력" title="음성 입력"><i data-icon="mic"></i></button>
+          <input id="question" maxlength="120" autocomplete="off" aria-label="리치 미니에게 할 말" placeholder="예) 목이 뻐근해. 스트레칭 추천해 줘">
+          <button type="submit">보내기</button>
+        </form>
       </div>
     </section>
     <aside>
       <section class="card timer">
         <div class="row"><h2><i data-icon="timer"></i>집중 타이머</h2>
-          <select id="duration" aria-label="집중 시간"><option>10분</option><option>25분</option><option>30분</option><option selected>50분</option><option>60분</option><option>90분</option><option>1분</option></select>
+          <select id="duration" aria-label="집중 시간"><option>5분</option><option>10분</option><option>25분</option><option>30분</option><option selected>50분</option><option>60분</option><option>90분</option><option>1분</option></select>
         </div>
         <div class="dial">
           <svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="93" stroke="#ede4d7"/><circle id="ring" cx="100" cy="100" r="93" pathLength="100" stroke-dasharray="100" stroke-linecap="round" stroke="#ad7544"/></svg>
@@ -57,11 +66,28 @@
       <section class="card camera">
         <div class="row"><h2><i data-icon="cam"></i>자세 모니터링</h2><small class="pill" id="mode">꺼짐</small></div>
         <p id="status" role="status">머리와 어깨가 보이도록 앉아 주세요.</p>
+        <label class="inline">먼저 말 걸기
+          <select id="checkIn"><option value="auto">가끔</option><option value="10">10분마다</option><option value="20">20분마다</option><option value="30">30분마다</option><option value="60">1시간마다</option><option value="off">끄기</option></select>
+        </label>
         <video id="video" hidden autoplay muted playsinline></video>
         <div class="row"><button id="camera"><i data-icon="video"></i>카메라 켜기</button><button id="cal" hidden>다시 보정</button></div>
       </section>
     </aside>
   </div>
+  <section class="card habits">
+    <h2><i data-icon="bell"></i>휴식 알림</h2>
+    <div class="habit">
+      <i data-icon="eye"></i>
+      <label for="eyes">눈 휴식<small id="eyeStatus">20분마다 · 20초 휴식</small></label>
+      <input type="checkbox" role="switch" id="eyes" autocomplete="off">
+    </div>
+    <div class="habit">
+      <i data-icon="water"></i>
+      <label for="drink">물 마시기<small id="waterStatus">알림 꺼짐</small></label>
+      <select id="drinkInterval" aria-label="물 마시기 간격"><option value="20">20분</option><option value="30">30분</option><option value="45">45분</option><option selected value="60">1시간</option><option value="90">90분</option><option value="120">2시간</option></select>
+      <input type="checkbox" role="switch" id="drink" autocomplete="off">
+    </div>
+  </section>
   <section class="card schedule">
     <div class="row"><h2><i data-icon="calendar"></i>하루 일정</h2>
       <button id="sheet"><i data-icon="sheet"></i>Google 시트</button>
@@ -76,6 +102,14 @@
     <button id="export" disabled title="영상, 시각, 일정 내용을 제외한 동작 이름만 저장합니다."><i data-icon="download"></i>동작 기록 저장</button>
   </footer>
 </main>
+<dialog id="speechDialog">
+  <div class="row"><h2>목소리 설정</h2><button id="closeSpeech" aria-label="닫기"><i data-icon="x"></i></button></div>
+  <label>한국어 목소리<select id="speaker"><option value="auto">자동 선택</option></select></label>
+  <label>말하기 속도<select id="rate"><option value="0.85">천천히</option><option selected value="0.96">보통</option><option value="1.1">빠르게</option></select></label>
+  <small id="modelInfo">이 기기에서 쓸 수 있는 한국어 음성을 우선 사용해요.</small>
+  <button class="primary" id="preview">미리 듣기</button>
+  <p id="speechState" role="status"></p>
+</dialog>
 <dialog id="editor"><form id="form">
   <div class="row"><h2>일정 추가</h2><button id="cancel" type="button" aria-label="닫기"><i data-icon="x"></i></button></div>
   <label>매일 알릴 시간<input type="time" id="time" required></label>

@@ -1,10 +1,16 @@
 import { sheetSource, prepareGoogle, authorize, readSheet } from './sheets.mjs';
-import { chime, enableSound, speechCommand } from './sound.mjs';
+import { chime, enableSound } from './sound.mjs';
+import { createConversation } from './conversation.mjs';
+import { createSpeaker } from './speech.mjs';
+import { DeskReminders } from './reminders.mjs';
 import { features, Monitor, csv, schedule } from './core.mjs';
 import { excel } from './excel.mjs';
 
 const $ = id => document.getElementById(id);
 const paths = {
+  eye: 'M2 12Q12-2 22 12Q12 26 2 12ZM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
+  tune: 'M3 7h5m4 0h9M3 17h10m4 0h4M12 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0M17 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0',
+  bell: 'M5 16Q6 15 6 9a6 6 0 0 1 12 0q0 6 2 7H5m4 3q3 5 6 0',
   mic: 'M9 5a3 3 0 0 1 6 0v7a3 3 0 0 1-6 0ZM5 11a7 7 0 1 0 14 0M12 18v4m-4 0h8',
   sheet: 'M4 3h16v18H4zM4 9h16M4 15h16M10 9v12',
   timer: 'M9 2h6m-3 0v3m7 2 2-2 M12 9v5l3 1 M21 14a9 9 0 1 1-18 0 9 9 0 1 1 18 0',
@@ -35,14 +41,28 @@ if (!$('gaze')) fetch('./scene.svg').then(r => r.text()).then(svg => {
 }).catch(() => $('robot').textContent = '로봇 그림을 불러올 수 없습니다.');
 
 const messages = {
-  posture: '고개와 어깨를 편안한 위치로 돌려 볼까요?',
+  posture: '어깨에 힘을 빼고 고개를 살짝 들어 볼까요?',
   stretch: '잠깐 일어나서 가볍게 몸을 풀어 봐요.',
-  water: '같이 물 한 모금 마실까요?',
-  focus: '좋아요. 집중할 동안 제가 시간을 볼게요.',
-  ready: '준비되면 집중을 시작해 주세요.',
-  voice: '이제 목소리로도 알려 드릴게요.'
+  water: '잠깐 물 한 모금 마시고 할까요?',
+  focus: '시간은 제가 볼게요. 편하게 집중하세요.',
+  ready: '준비되면 시작해요.',
+  voice: '제 목소리 잘 들리세요?'
 };
 const events = [];
+const speaker = createSpeaker($('speaker'), $('rate'), $('speechState'));
+let quietUntil = 0;
+$('voiceSettings').onclick = () => $('speechDialog').showModal();
+$('closeSpeech').onclick = () => $('speechDialog').close();
+$('speaker').onchange = () => {
+  speaker.stop();
+  const neural = /^[FM][12]$/.test($('speaker').value);
+  if (!neural) speaker.unload();
+  $('modelInfo').textContent = neural ?
+    '처음 재생할 때 약 400MB를 내려받아요. 이 탭 안에서 한국어 음성을 합성합니다.' :
+    '이 기기의 한국어 음성으로 안내해요.';
+  $('speechState').textContent = '';
+};
+$('preview').onclick = () => speaker.speak('안녕하세요. 저는 리치 미니예요. 잠깐 같이 쉬어 갈까요?');
 let voice = 'speechSynthesis' in window;
 document.addEventListener('click', () => {
   if ($('bell').checked) enableSound();
@@ -53,7 +73,8 @@ if (!voice) {
 }
 let lastStretch = -Infinity;
 
-function announce(event, text = messages[event]) {
+function announce(event, text = messages[event], spoken) {
+  quietUntil = Date.now() + Math.max(7000, text.length * 210);
   events.push(event);
   if (events.length > 500) events.shift();
   $('export').disabled = false;
@@ -68,25 +89,27 @@ function announce(event, text = messages[event]) {
   }
   if ($('bell').checked && ['schedule', 'stretch', 'water', 'posture'].includes(event)) chime();
   if (voice) {
-    speechSynthesis.cancel();
-    const spoken = event === 'schedule' ? '등록한 일정을 확인해 주세요.' : text;
-    const utterance = new SpeechSynthesisUtterance(spoken);
-    utterance.lang = 'ko-KR';
-    speechSynthesis.speak(utterance);
+    speaker.speak(spoken || (event === 'schedule' ? '지금 확인할 일정이 있어요.' : text));
   }
 }
 
 $('robot').addEventListener('animationend', e => {
   if (e.target.id === 'head') $('robot').classList.remove('active');
 });
-document.querySelectorAll('[data-event]').forEach(b => b.onclick = () => announce(b.dataset.event));
+document.querySelectorAll('[data-event]').forEach(button => {
+  button.onclick = () => {
+    if (button.dataset.event === 'stretch') respond('스트레칭 추천해 줘');
+    else if (button.dataset.event === 'posture' && current?.model) respond('지금 자세 어때?');
+    else announce(button.dataset.event);
+  };
+});
 $('voice').disabled = !('speechSynthesis' in window);
 $('voice').onclick = () => {
   voice = !voice;
   $('voice').setAttribute('aria-pressed', String(voice));
   $('voice').innerHTML = voice ? icon('sound') + '음성 켜짐' : icon('mute') + '음성 꺼짐';
   if (voice) announce('voice');
-  else speechSynthesis.cancel();
+  else speaker.stop();
 };
 $('export').onclick = () => {
   const link = document.createElement('a');
@@ -127,7 +150,7 @@ function tick() {
       deadline = null;
     }
     timerButton();
-    if (Date.now() - lastStretch > 30000) announce('stretch');
+    stretchBreak();
   } else renderTimer();
 }
 
@@ -155,6 +178,7 @@ let current = null;
 let monitor = new Monitor();
 
 function stopCamera(status = '머리와 어깨가 보이도록 앉아 주세요.') {
+  reminders.clearPresence();
   follow(null);
   const old = current;
   current = null;
@@ -188,15 +212,19 @@ function observe(session) {
       session.frame = video.currentTime;
       const points = session.model.detectForVideo(video, now).landmarks[0];
       pose = features(points, video.videoWidth / video.videoHeight);
-      follow(pose ? points[0] : null);
-      if (pose && !session.greeted) {
-        session.greeted = true;
-        announce('voice', '반가워요! 편하게 앉아서 잠깐 정면을 봐 주세요.');
-      }
+      const nose = points?.[0];
+      const seen = nose?.visibility >= .65 && nose.x >= 0 && nose.x <= 1 && nose.y >= 0 && nose.y <= 1;
+      follow(seen ? nose : null);
+      cameraMessage(seen);
     }
+    session.pose = pose;
+    session.observedAt = now;
     const result = monitor.update(pose, now, duration()/1000);
     $('status').textContent = result.label;
-    if (result.event && Date.now() - lastStretch > 30000) announce(result.event);
+    if (!listener && Date.now() > quietUntil && Date.now() - lastStretch > 30000) {
+      if (result.event === 'stretch') respond('스트레칭 추천해 줘');
+      if (result.event === 'posture') announce('posture');
+    }
   } catch {
     stopCamera('자세 분석이 중단됐어요. 카메라를 다시 켜 주세요.');
   }
@@ -317,18 +345,157 @@ function clock() {
   const time = pad(date.getHours()) + ':' + pad(date.getMinutes());
   $('clock').textContent = date.toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'short' }) + '  ' + time;
   const due = items.filter(i => i.time === time && i.last !== day);
-  if (due.length) {
+  if (due.length && Date.now() >= quietUntil && !listener && !eyeEnd && !(deadline && deadline - Date.now() < 12000)) {
     due.forEach(i => i.last = day);
     announce('schedule', due.length === 1 ? due[0].title + ' 시간이에요.' : time + ' 일정 ' + due.length + '개를 확인해 주세요.');
   }
 }
 
 refresh();
-clock();
 setInterval(clock, 1000);
 
-let listener;
-$('talk').onclick = async () => {
+const defaultChoices = ['스트레칭 추천해 줘', '지금 몇 분 남았어?', '다음 일정은?', '집중이 안 돼'];
+const reminders = new DeskReminders();
+const converse = createConversation();
+let listener = null;
+let preparingMic = false;
+let eyeEnd = 0;
+let checkIndex = 0;
+const prompts = [
+  '잠깐 화면에서 눈을 떼고, 멀리 있는 걸 바라볼까요?',
+  '어깨에 힘이 들어가 있진 않나요? 숨을 내쉬면서 툭 내려놔 봐요.',
+  '지금 하던 일은 잘돼 가요? 막히는 게 있으면 잠깐 쉬었다 해도 괜찮아요.',
+  '손에 힘을 살짝 풀고, 손가락을 쭉 펴 볼까요?'
+];
+
+function showChoices(labels) {
+  const buttons = labels.map(label => {
+    const button = document.createElement('button');
+    button.textContent = label;
+    button.onclick = () => respond(label);
+    return button;
+  });
+  $('choices').replaceChildren(...buttons);
+}
+
+function respond(input) {
+  const session = current;
+  const visible = !!session?.pose && !document.hidden && performance.now() - session.observedAt < 1200;
+  const reply = converse(input, {
+    running: !!deadline, remaining, duration: duration(), items, now: new Date(),
+    camera: !!session?.model, visible, seated: session?.pose?.seated,
+    seconds: monitor.seated, changed: monitor.changed > 0, calibrated: !!monitor.base
+  });
+  switch (reply.action) {
+    case 'start':
+      if (reply.minutes) {
+        const menu = $('duration');
+        const option = reply.minutes + '분';
+        if (![...menu.options].some(o => o.value === option)) menu.add(new Option(option, option));
+        menu.value = option;
+        remaining = duration();
+      }
+      if (!remaining) remaining = duration();
+      deadline = Date.now() + remaining;
+      timerButton();
+      break;
+    case 'pause':
+      remaining = Math.max(0, deadline - Date.now());
+      deadline = null;
+      timerButton();
+      break;
+    case 'reset':
+      deadline = null;
+      remaining = duration();
+      timerButton();
+      break;
+    case 'cameraOff': stopCamera(); break;
+    case 'calibrate': monitor = new Monitor(); break;
+    case 'add': $('editor').showModal(); break;
+  }
+  announce(reply.event, reply.text, reply.spoken);
+  showChoices(reply.choices || defaultChoices);
+}
+
+function chatOpen(open) {
+  $('conversation').hidden = !open;
+  $('talk').setAttribute('aria-expanded', String(open));
+  if (open) showChoices(defaultChoices);
+  else listener?.abort();
+}
+
+$('talk').onclick = () => chatOpen($('conversation').hidden);
+$('chatForm').onsubmit = event => {
+  event.preventDefault();
+  const input = $('question').value.trim();
+  if (!input) return;
+  listener?.abort();
+  $('question').value = '';
+  respond(input);
+};
+
+function stretchBreak() {
+  const move = converse('스트레칭 추천해 줘', {});
+  announce('stretch', '집중 시간이 끝났어요. ' + move.text);
+  showChoices(move.choices);
+}
+
+function cameraMessage(visible) {
+  const now = Date.now();
+  const quiet = listener || now < quietUntil || eyeEnd || reminders.queue.length;
+  const request = reminders.observe(visible, now, quiet);
+  if (request === 'hello') announce('voice', '반가워요. 여기서 같이 집중해 봐요.');
+  if (request === 'return') announce('voice', '다시 오셨네요. 하던 일부터 천천히 이어 가요.');
+  if (request === 'checkIn') announce('voice', prompts[checkIndex++ % prompts.length]);
+}
+
+$('checkIn').onchange = () => reminders.setCamera($('checkIn').value, Date.now());
+
+function setHabit(name, enabled, interval) {
+  reminders.set(name, enabled ? interval : 0, Date.now());
+  if (name === 'eyes') eyeEnd = 0;
+  updateHabits();
+}
+
+$('eyes').onchange = () => setHabit('eyes', $('eyes').checked, 20);
+$('drink').onchange = $('drinkInterval').onchange = () => {
+  setHabit('water', $('drink').checked, Number($('drinkInterval').value));
+};
+
+function updateHabits() {
+  const now = Date.now();
+  reminders.collect(now);
+  const next = (key, off) => {
+    if (reminders.queue.includes(key)) return '곧 알려 드릴게요';
+    const timer = reminders.timers.get(key);
+    if (!timer) return off;
+    const minutes = Math.max(1, Math.ceil((timer.due - now) / 60000));
+    return minutes + '분 뒤 알림';
+  };
+  $('eyeStatus').textContent = eyeEnd ? '눈 휴식 · ' + Math.max(0, Math.ceil((eyeEnd - now) / 1000)) + '초' :
+    next('eyes', '20분마다 · 20초 휴식');
+  $('waterStatus').textContent = next('water', '알림 꺼짐');
+  if (listener || now < quietUntil || (deadline && deadline - now < 12000)) return;
+  if (eyeEnd) {
+    if (now >= eyeEnd) {
+      if (now - eyeEnd < 30000) announce('voice', '이제 천천히 눈을 떠 보세요.');
+      eyeEnd = 0;
+    }
+    return;
+  }
+  const habit = reminders.queue.shift();
+  if (habit === 'eyes') {
+    eyeEnd = now + 20000;
+    announce('ready', '잠깐 눈을 감고 쉬어 볼까요? 이십 초 뒤에 알려 드릴게요.');
+  } else if (habit === 'water') {
+    announce('water');
+  }
+}
+
+setInterval(updateHabits, 1000);
+
+$('mic').onclick = async () => {
+  if (preparingMic) return;
   if (listener) return listener.abort();
   const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!Recognition) {
@@ -337,44 +504,40 @@ $('talk').onclick = async () => {
   }
   const recognition = new Recognition();
   if ('processLocally' in recognition && typeof Recognition.available === 'function') {
+    preparingMic = true;
     const local = await Recognition.available({langs: ['ko-KR'], processLocally: true}).catch(() => 'unavailable');
+    preparingMic = false;
+    if ($('conversation').hidden) return;
     if (local === 'available') recognition.processLocally = true;
   }
   if (!recognition.processLocally && !window.confirm('이 브라우저는 음성을 외부 음성 인식 서비스에 보낼 수 있습니다. 한 번만 마이크를 사용할까요?')) {
     return;
   }
-  window.speechSynthesis?.cancel();
+  speaker.stop();
   recognition.lang = 'ko-KR';
   recognition.continuous = false;
   recognition.onresult = event => {
-    const command = speechCommand(event.results[0][0].transcript);
-    if (command === 'start' || command === 'pause') {
-      if (!!deadline !== (command === 'start')) $('start').click();
-      if (command === 'pause') announce('ready', '잠시 쉬어 가요.');
-      else if (deadline && events.at(-1) !== 'focus') announce('focus');
-    } else if (command) {
-      announce(command, command === 'voice' ? '안녕하세요! 오늘도 만나서 반가워요.' : messages[command]);
-    } else {
-      announce('ready', '집중 시작, 정지, 물 마시기, 자세, 스트레칭 중에 골라 주세요.');
-    }
+    respond(event.results[0][0].transcript);
   };
-  recognition.onerror = () => {
-    $('message').textContent = '마이크 권한과 한국어 음성 인식 지원을 확인해 주세요.';
+  recognition.onerror = e => {
+    if (e.error === 'aborted') return;
+    $('message').textContent = '잘 듣지 못했어요. 다시 말씀하시거나 아래에 적어 주세요.';
   };
   recognition.onspeechend = () => $('robot').classList.remove('listening');
   recognition.onend = () => {
     $('robot').classList.remove('listening');
     listener = null;
-    $('talk').innerHTML = icon('mic') + '말 걸기';
-    $('talk').setAttribute('aria-label', '말 걸기');
+    $('mic').setAttribute('aria-pressed', 'false');
+    $('mic').setAttribute('aria-label', '음성 입력');
+    if ($('message').textContent.startsWith('듣고 있어요')) $('message').textContent = '다시 이야기할까요?';
   };
   try {
     recognition.start();
     listener = recognition;
     $('robot').classList.add('listening');
-    $('message').textContent = '듣고 있어요. “집중 시작”이라고 말해 보세요.';
-    $('talk').textContent = '듣기 중지';
-    $('talk').setAttribute('aria-label', '듣기 중지');
+    $('message').textContent = '듣고 있어요. 편하게 말씀해 주세요.';
+    $('mic').setAttribute('aria-pressed', 'true');
+    $('mic').setAttribute('aria-label', '듣기 중지');
   } catch {
     $('message').textContent = '마이크를 시작할 수 없어요. 아래 버튼을 눌러 주세요.';
   }
@@ -487,3 +650,5 @@ $('unlink').onclick = () => {
   $('syncBar').hidden = true;
   $('connectForm').reset();
 };
+
+clock();

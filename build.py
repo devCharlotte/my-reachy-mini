@@ -17,7 +17,7 @@ def bundle():
     html = html.replace(slot, slot + read("scene.svg"))
     html = html.replace('href="sample.csv" download', 'href="data:text/csv;charset=utf-8,' + quote(read("sample.csv")) + '" download="sample.csv"')
     scripts = []
-    for name in ("core", "excel", "sheets", "sound", "app"):
+    for name in ("core", "excel", "sheets", "reminders", "conversation", "sound", "speech", "app"):
         content = read(name + ".mjs")
         lines = [line.removeprefix("export ") for line in content.splitlines() if not line.startswith("import ")]
         scripts.append("\n".join(lines))

@@ -22,12 +22,14 @@ export function chime() {
   }
 }
 
-export function speechCommand(text) {
-  if (/스트레칭|기지개/.test(text)) return 'stretch';
-  if (/물|수분/.test(text)) return 'water';
-  if (/자세|어깨/.test(text)) return 'posture';
-  if (/멈춰|정지|중지/.test(text)) return 'pause';
-  if (/시작|집중/.test(text)) return 'start';
-  if (/안녕/.test(text)) return 'voice';
-  return null;
+export function playSamples(samples, sampleRate) {
+  enableSound();
+  if (!audio) throw Error('Web Audio unavailable');
+  const buffer = audio.createBuffer(1, samples.length, sampleRate);
+  buffer.copyToChannel(samples, 0);
+  const source = audio.createBufferSource();
+  source.buffer = buffer;
+  source.connect(audio.destination);
+  source.start();
+  return source;
 }

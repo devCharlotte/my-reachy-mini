@@ -1,0 +1,158 @@
+const moves = [
+  ['어깨', '어깨부터 가볍게 풀어 볼까요? 힘을 빼고 양쪽 어깨를 앞으로 세 번, 뒤로 세 번 천천히 돌려 보세요.'],
+  ['손목', '키보드에서 손을 잠깐 떼고, 두 손을 살며시 쥐었다 펴 보세요. 이번엔 손목을 위아래로 세 번 움직여 볼까요?'],
+  ['목', '어깨에 힘을 빼고 정면을 보세요. 편한 만큼만 왼쪽으로 고개를 돌려 오 초간 머물렀다가 돌아오세요. 오른쪽도 해 볼까요?'],
+  ['등', '발바닥을 바닥에 붙이고 양팔을 가슴 앞에서 포개 보세요. 골반은 그대로 두고 상체만 양쪽으로 천천히 돌려 보세요.'],
+  ['가슴', '가슴을 살짝 펴면서 양쪽 날개뼈를 등 뒤로 모아 보세요. 편하게 숨을 쉬면서 십오 초 뒤에 힘을 풀어 주세요.'],
+  ['발목', '바퀴 없는 의자에 앉아 한쪽 다리를 살짝 펴세요. 발끝을 앞으로 뻗었다가 몸 쪽으로 당겨 보세요. 반대쪽도 해 볼까요?']
+];
+
+const koreanMinutes = {
+  일: 1, 한: 1, 이: 2, 삼: 3, 오: 5, 십: 10, 십오: 15, 이십: 20, 이십오: 25,
+  삼십: 30, 사십: 40, 사십오: 45, 오십: 50, 육십: 60, 구십: 90
+};
+
+export function parseRequest(input) {
+  const s = input.replace(/[\s.,!?~]/g, '').replace(/^(헤이)?(리치미니|리치|미니)(야|아)?/, '');
+  if (/아파|통증|아프|다쳤|저려/.test(s)) return {kind: 'pain'};
+  if (/다음에할게|하지마|하지말|안할래|안할게|아니야|됐어|싫어/.test(s)) return {kind: 'cancel'};
+  if (/다시말|한번더말|뭐라고|다시들려|못들었/.test(s)) return {kind: 'repeat'};
+  if (/다른거|다른걸|다른동작|다른스트레칭|다음동작|하나더|또추천|^다음$/.test(s)) return {kind: 'another'};
+  if (/그만|중단|멈춰|정지|중지|잠깐쉬|쉴래/.test(s)) return {kind: 'pause'};
+  if (/리셋|초기화|처음부터/.test(s)) return {kind: 'reset'};
+  if (/얼마.*남|몇분.*남|남은시간|타이머상태|얼마나했|몇분째/.test(s)) return {kind: 'remaining'};
+  if (/일정|스케줄|할일|약속/.test(s)) return {kind: /추가|등록|만들/.test(s) ? 'add' : 'schedule'};
+  if (/몇시|현재시간|지금시간/.test(s)) return {kind: 'time'};
+  if (/며칠|무슨요일|몇월|오늘날짜|무슨날/.test(s)) return {kind: 'date'};
+  if (/카메라.*(꺼|끄|종료)/.test(s)) return {kind: 'cameraOff'};
+  if (/다시보정|자세보정/.test(s)) return {kind: 'calibrate'};
+  if (/자세|잘앉|구부정|나보여/.test(s)) return {kind: 'posture'};
+  if (/앉아|착석|앉은지/.test(s)) return {kind: 'seated'};
+  if (/목말|물마|물한|수분|^물$/.test(s)) return {kind: 'water'};
+  const part = s.match(/어깨|손목|손가락|발목|종아리|목이|목좀|목풀|목스트|^목$|등이|등좀|등스트|^등$|가슴/);
+  if (part || /스트레[칭치]|스트래칭|몸좀풀|몸풀|뻐근|기지개|찌뿌둥|운동추천/.test(s)) {
+    const area = part?.[0].replace(/손가락/, '손목').replace(/종아리/, '발목');
+    return {kind: 'stretch', index: moves.findIndex(([name]) => area?.startsWith(name))};
+  }
+  if (/집중이안|집중안|하기싫|막막|막혔|손에안잡/.test(s)) return {kind: 'stuck'};
+  if (/몇분|몇시간/.test(s)) return {kind: 'remaining'};
+  const duration = s.match(/(\d+|이십오|십오|사십오|이십|삼십|사십|오십|육십|구십|십|오|한|일|이|삼)분/);
+  if (duration && /집중|타이머|공부|시작|맞춰|재줘|작업|설정/.test(s)) {
+    const minutes = koreanMinutes[duration[1]] ?? Number(duration[1]);
+    return {kind: 'start', minutes};
+  }
+  if (/한시간|1시간/.test(s) && /집중|타이머|공부|시작/.test(s)) return {kind: 'start', minutes: /반|30분/.test(s) ? 90 : 60};
+  if (/이어|재개|다시시작|계속할/.test(s)) return {kind: 'resume'};
+  if (/시작|집중할|공부하자|^집중$/.test(s)) return {kind: 'start'};
+  if (/도움|할수있|뭐할줄|사용법|뭐라고하면/.test(s)) return {kind: 'help'};
+  if (/굿나잇|잘자|퇴근|집갈|오늘은여기까지/.test(s)) return {kind: 'bye'};
+  if (/고마|감사|덕분/.test(s)) return {kind: 'thanks'};
+  if (/졸려|졸리|피곤|지쳤|힘들/.test(s)) return {kind: 'tired'};
+  if (/응원|잘할수|긴장|떨려|파이팅|화이팅/.test(s)) return {kind: 'cheer'};
+  if (/다했|끝냈|성공했|해냈|칭찬/.test(s)) return {kind: 'done'};
+  if (/이름|누구|소개해|뭐하는/.test(s)) return {kind: 'name'};
+  if (/심심|놀자|재밌|퀴즈|수수께끼/.test(s)) return {kind: 'quiz'};
+  if (/정답|답알려|모르겠|몰라/.test(s)) return {kind: 'answer'};
+  if (/^응$|^네$|^그래|^좋아|^그렇게해|^해줘$/.test(s)) return {kind: 'yes'};
+  if (/안녕|반가|하이|좋은아침|뭐해|^$/.test(s)) return {kind: 'hello'};
+  return {kind: 'unknown'};
+}
+
+export function speechCommand(text) {
+  const kind = parseRequest(text).kind;
+  return kind === 'unknown' ? null : kind;
+}
+
+export function createConversation() {
+  let lastMove = -1;
+  let pending = null;
+  let lastReply;
+  let greeting = 0;
+  const greetings = ['안녕하세요. 오늘은 뭘 같이 해 볼까요?', '네, 듣고 있어요. 잠깐 쉬었다 갈까요?', '여기 있어요. 오늘 하루는 어땠어요?'];
+
+  return (input, state) => {
+    let request = parseRequest(input);
+    if (request.kind === 'repeat' && lastReply) return {...lastReply, action: undefined};
+    if (request.kind === 'yes' && pending) request = pending;
+    const previous = pending;
+    pending = null;
+    const reply = (text, event = 'voice', extra = {}) => {
+      lastReply = {text, event, ...extra};
+      return lastReply;
+    };
+    const offer = (text, next) => {
+      pending = next;
+      return reply(text, 'voice', {choices: ['응', '다음에 할게']});
+    };
+
+    switch (request.kind) {
+      case 'hello': return reply(greetings[greeting++ % greetings.length]);
+      case 'name': return reply('저는 리치 미니예요. 옆에서 시간을 봐 드리고, 가끔은 같이 기지개도 켜요.');
+      case 'thanks': return reply('저도 같이하니까 좋네요. 필요할 때 또 불러 주세요.');
+      case 'bye': return reply('오늘도 고생 많았어요. 내일 할 일은 내일의 우리한테 맡겨요.');
+      case 'cancel': return reply('알겠어요. 필요하면 다시 불러 주세요.');
+      case 'pain': return reply('아프면 동작을 멈춰 주세요. 통증이 계속되면 전문가와 상담해 보세요.');
+      case 'tired': return offer('많이 피곤하군요. 잠깐 손을 내려놓고 어깨부터 풀어 볼까요?', {kind: 'stretch', index: 0});
+      case 'stuck': return offer('딱 한 가지부터 해 봐요. 우선 오 분만 시간을 재 드릴까요?', {kind: 'start', minutes: 5});
+      case 'cheer': return reply('완벽하게 하려고 애쓰지 않아도 돼요. 일단 한 줄만 같이 시작해 봐요.');
+      case 'done': return reply('해냈네요! 잠깐 멈춰서, 오늘 끝낸 일을 하나 적어 두면 어때요?');
+      case 'quiz':
+        pending = {kind: 'answer'};
+        return reply('가벼운 퀴즈 하나 낼게요. 컴퓨터가 제일 좋아하는 간식은 뭘까요?', 'voice', {choices: ['정답 알려 줘']});
+      case 'answer': return reply(previous?.kind === 'answer' ? '바로 쿠키예요. 브라우저에 잔뜩 저장해 두잖아요.' : '궁금한 걸 다시 한번 이야기해 주실래요?');
+      case 'time': return reply(state.now.toLocaleTimeString('ko-KR', {hour:'numeric', minute:'2-digit'}) + '예요.');
+      case 'date': return reply('오늘은 ' + state.now.toLocaleDateString('ko-KR', {month:'long', day:'numeric', weekday:'long'}) + '이에요.');
+      case 'schedule': {
+        if (!state.items.length) return reply('아직 등록한 일정이 없어요. 아래에서 추가해 볼까요?');
+        const now = state.now.toTimeString().slice(0, 5);
+        const next = state.items.find(i => i.time >= now);
+        const item = next || state.items[0];
+        const when = (next ? '오늘 ' : '내일 ') + item.time;
+        return reply(when + ' · ' + item.title, 'schedule', {spoken: when + '에 일정이 있어요. 화면을 확인해 주세요.'});
+      }
+      case 'add': return reply('시간과 일정 이름을 입력해 주세요.', 'voice', {action: 'add'});
+      case 'remaining': {
+        const seconds = Math.ceil(state.remaining / 1000);
+        if (!seconds) return reply('집중 시간이 끝났어요. 잠깐 쉬어요.');
+        if (!state.running && state.remaining === state.duration) return reply('아직 타이머를 시작하지 않았어요.');
+        const minutes = Math.floor(seconds / 60);
+        const left = [minutes && minutes + '분', seconds % 60 && seconds % 60 + '초'].filter(Boolean).join(' ');
+        return reply((state.running ? '' : '지금은 잠시 멈췄어요. ') + left + ' 남았어요.');
+      }
+      case 'start':
+      case 'resume': {
+        const minutes = request.minutes;
+        if (minutes !== undefined && !(minutes >= 1 && minutes <= 180)) return reply('집중 시간은 1분부터 180분까지 정할 수 있어요.');
+        const inProgress = state.running || (state.remaining > 0 && state.remaining < state.duration);
+        if (inProgress && minutes && !request.confirmed) {
+          return offer('지금 타이머를 초기화하고 ' + minutes + '분으로 다시 시작할까요?', {...request, confirmed:true});
+        }
+        if (state.running && !minutes) return reply('이미 시간을 재고 있어요. 남은 시간을 물어보셔도 돼요.');
+        return reply(minutes ? minutes + '분 동안 집중해 봐요. 끝나면 알려 드릴게요.' :
+          inProgress ? '좋아요. 멈춘 데서 이어 갈게요.' : '시간은 제가 볼게요. 시작해 볼까요?', 'focus', {action:'start', minutes});
+      }
+      case 'pause': return state.running ? reply('타이머를 멈췄어요. 편하게 쉬어요.', 'ready', {action:'pause'}) : reply('지금은 타이머가 멈춰 있어요.');
+      case 'reset': return reply('타이머를 처음으로 돌려놨어요.', 'ready', {action:'reset'});
+      case 'cameraOff': return reply('카메라를 껐어요.', 'ready', {action:'cameraOff'});
+      case 'calibrate': return state.camera ? reply('정면을 잠깐 봐 주세요. 기준 자세를 다시 잡을게요.', 'posture', {action:'calibrate'}) : reply('먼저 카메라를 켜 주세요.');
+      case 'posture':
+        if (!state.camera) return reply('카메라를 켜 주시면 처음 앉은 자세와 비교해 드릴게요.');
+        if (!state.visible) return reply('지금은 얼굴과 양쪽 어깨가 잘 안 보여요.');
+        if (!state.calibrated) return reply('지금 기준 자세를 잡고 있어요. 잠깐만 정면을 봐 주세요.');
+        return reply(state.changed ? '처음보다 고개 위치가 달라졌어요. 어깨에 힘을 빼 볼까요?' : '지금은 처음 앉았을 때와 비슷해요.', 'posture');
+      case 'seated':
+        if (!state.visible || state.seated == null) return reply('착석 시간은 골반과 무릎까지 보여야 잴 수 있어요.');
+        if (!state.seated) return reply('지금은 앉아 있는 자세로 보이지 않아요.');
+        return reply(state.seconds < 60 ? '앉아 있는 걸 확인한 지 아직 일 분이 안 됐어요.' : '약 ' + Math.floor(state.seconds / 60) + '분째 앉아 계세요.');
+      case 'water': return reply('잠깐 물 한 모금 마시고 할까요?', 'water');
+      case 'another':
+      case 'stretch': {
+        lastMove = request.index >= 0 ? request.index : (lastMove + 1) % moves.length;
+        const [area, message] = moves[lastMove];
+        return reply(message, 'stretch', {area, choices:['다른 동작', '다시 말해 줘', '다 했어']});
+      }
+      default: return reply('스트레칭을 추천하거나 시간을 재 드릴 수 있어요. 뭘 해 볼까요?', 'voice',
+        {choices:['스트레칭 추천해 줘', '25분만 집중할래', '다음 일정은?', '응원해 줘']});
+    }
+  };
+}

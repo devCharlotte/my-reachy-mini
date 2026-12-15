@@ -31,6 +31,7 @@ function startPage() {
   get('duration').value = '1분';
   get('repeat').checked = true;
   const scope = {
+    clearTimeout, clearInterval,
     document: {
       getElementById: get,
       createElement: element,
@@ -45,7 +46,7 @@ function startPage() {
   };
   scope.window = scope;
   runInNewContext(page.split('<script type="module">')[1].split('</script>')[0], scope);
-  return {get, spoken, advance(ms) {now += ms; intervals.get(250)();}};
+  return {get, spoken, advance(ms) {now += ms; intervals.get(250)(); intervals.get(1000)();}};
 }
 
 test('첫 화면에서 타이머를 켜면 매 주기마다 한 번씩 음성으로 안내한다', () => {
@@ -54,7 +55,7 @@ test('첫 화면에서 타이머를 켜면 매 주기마다 한 번씩 음성으
   advance(60000);
   advance(250);
   advance(59750);
-  assert.equal(spoken.filter(s => s.includes('일어나서')).length, 2);
+  assert.equal(spoken.filter(s => s.includes('집중 시간이 끝났어요')).length, 2);
   assert.equal(get('count').textContent, '01:00');
   get('start').onclick();
   advance(60000);

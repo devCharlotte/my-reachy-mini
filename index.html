@@ -555,9 +555,6 @@ input {
   }
 }
 
-#robot:is(.active, .tracking, .listening) #rig {
-  display: inline;
-}
 
 #head, #gaze {
   transform-origin: 300px 243px;
@@ -632,9 +629,6 @@ input {
   }
   #robot #gaze, #robot.listening #head {
     transform: none !important;
-  }
-  #robot:is(.active, .tracking, .listening) #rig {
-    display: none;
   }
 }
 
@@ -747,6 +741,161 @@ summary {
   .try button {
     padding: 10px 6px;
   }
+}
+
+#voiceSettings {
+  padding: 10px;
+  border-radius: 50%;
+}
+
+#speechDialog select {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  padding: 12px;
+}
+
+#speechDialog .primary, #speechState:not(:empty) {
+  margin-top: 14px;
+}
+
+#conversation {
+  border-top: 1px solid #ffffff21;
+  padding: 16px 20px 20px;
+}
+
+#choices, #chatForm {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+#choices button {
+  border: 1px solid #ffffff32;
+  background: transparent;
+  color: #f0ddc4;
+  font-size: 13px;
+  padding: 6px 10px;
+  border-radius: 22px;
+}
+
+#choices button:hover {
+  background: #ffffff1a;
+}
+
+#chatForm {
+  flex-wrap: nowrap;
+  margin-top: 12px;
+}
+
+#question {
+  min-width: 0;
+  flex: 1;
+  margin: 0;
+  background: #fffaf1;
+  border: none;
+  font-size: 15px;
+}
+
+#chatForm button {
+  background: #f4dfbd;
+  border: none;
+  padding: 11px;
+}
+
+#chatForm #mic[aria-pressed="true"] {
+  color: white;
+  background: #b34a2c;
+}
+
+.inline, .habit, .habits {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.inline {
+  justify-content: space-between;
+  font-size: 14px;
+  margin: 0 0 13px;
+}
+
+.habits {
+  margin-top: 20px;
+  gap: 28px;
+}
+
+.habit {
+  flex: 1;
+  padding-left: 24px;
+  border-left: 1px solid var(--edge);
+}
+
+.habit svg {
+  color: var(--accent);
+  width: 22px;
+}
+
+.habit label {
+  cursor: pointer;
+  margin: 0 auto 0 0;
+  width: auto;
+  font-weight: 650;
+}
+
+.habit small {
+  display: block;
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.habit input {
+  appearance: none;
+  margin: 0;
+  width: 42px;
+  height: 24px;
+  background: #d3cbc1;
+  border-radius: 14px;
+  padding: 3px;
+  cursor: pointer;
+  flex: none;
+  border: none;
+}
+
+.habit input::after {
+  content: "";
+  display: block;
+  height: 18px;
+  width: 18px;
+  background: white;
+  border-radius: 50%;
+  transition: transform .25s;
+}
+
+.habit input:checked { background: var(--accent); }
+.habit input:checked::after { transform: translateX(18px); }
+
+@media (max-width: 920px) {
+  .habits {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 16px;
+  }
+  .habit {
+    border-left: none;
+    border-top: 1px solid var(--edge);
+    padding: 14px 0 0;
+    gap: 8px;
+  }
+}
+
+@media (max-width: 530px) {
+  .brand { font-size: 19px; gap: 5px; }
+  .brand svg { width: 32px; }
+  #voice { font-size: 12px; padding: 8px 10px; }
+  #conversation { padding: 13px; }
+  .try button { padding: 10px 6px; }
+  .habit select { padding: 6px; }
 }
 </style>
 <script type="module">
@@ -991,6 +1140,232 @@ async function readSheet(source, token) {
   return csv(text);
 }
 
+const minuteMs = 60000;
+
+class DeskReminders {
+  constructor(random = Math.random) {
+    this.random = random;
+    this.timers = new Map();
+    this.queue = [];
+    this.camera = 'auto';
+    this.clearPresence();
+  }
+
+  set(name, minutes, now) {
+    this.timers.delete(name);
+    this.queue = this.queue.filter(item => item !== name);
+    if (minutes > 0) {
+      const interval = minutes * minuteMs;
+      this.timers.set(name, {interval, due: now + interval});
+    }
+  }
+
+  collect(now) {
+    for (const [key, timer] of this.timers) {
+      if (now < timer.due) continue;
+      timer.due += (1 + Math.floor((now - timer.due) / timer.interval)) * timer.interval;
+      if (!this.queue.includes(key)) this.queue.push(key);
+    }
+  }
+
+  clearPresence() {
+    this.welcomeBack = false;
+    this.greeted = false;
+    this.since = null;
+    this.lastSeen = null;
+    this.nextChat = null;
+  }
+
+  interval() {
+    return (this.camera === 'auto' ? 12 + Math.floor(9 * this.random()) : Number(this.camera)) * minuteMs;
+  }
+
+  setCamera(mode, now) {
+    this.camera = mode;
+    this.welcomeBack = false;
+    this.nextChat = mode === 'off' ? null : now + this.interval();
+  }
+
+  observe(visible, now, quiet) {
+    if (!visible) {
+      this.since = null;
+      return null;
+    }
+    const away = this.lastSeen !== null && now - this.lastSeen > 90000;
+    this.lastSeen = now;
+    if (this.camera === 'off') return null;
+    if (away && this.camera === 'auto') this.welcomeBack = true;
+    this.since ??= now;
+    if (now - this.since < 2000 || quiet) return null;
+    const first = !this.greeted;
+    if (!first && !this.welcomeBack && now < this.nextChat) return null;
+    const event = first ? 'hello' : this.welcomeBack ? 'return' : 'checkIn';
+    this.greeted = true;
+    this.welcomeBack = false;
+    this.nextChat = now + this.interval();
+    return event;
+  }
+}
+
+const moves = [
+  ['어깨', '어깨부터 가볍게 풀어 볼까요? 힘을 빼고 양쪽 어깨를 앞으로 세 번, 뒤로 세 번 천천히 돌려 보세요.'],
+  ['손목', '키보드에서 손을 잠깐 떼고, 두 손을 살며시 쥐었다 펴 보세요. 이번엔 손목을 위아래로 세 번 움직여 볼까요?'],
+  ['목', '어깨에 힘을 빼고 정면을 보세요. 편한 만큼만 왼쪽으로 고개를 돌려 오 초간 머물렀다가 돌아오세요. 오른쪽도 해 볼까요?'],
+  ['등', '발바닥을 바닥에 붙이고 양팔을 가슴 앞에서 포개 보세요. 골반은 그대로 두고 상체만 양쪽으로 천천히 돌려 보세요.'],
+  ['가슴', '가슴을 살짝 펴면서 양쪽 날개뼈를 등 뒤로 모아 보세요. 편하게 숨을 쉬면서 십오 초 뒤에 힘을 풀어 주세요.'],
+  ['발목', '바퀴 없는 의자에 앉아 한쪽 다리를 살짝 펴세요. 발끝을 앞으로 뻗었다가 몸 쪽으로 당겨 보세요. 반대쪽도 해 볼까요?']
+];
+
+const koreanMinutes = {
+  일: 1, 한: 1, 이: 2, 삼: 3, 오: 5, 십: 10, 십오: 15, 이십: 20, 이십오: 25,
+  삼십: 30, 사십: 40, 사십오: 45, 오십: 50, 육십: 60, 구십: 90
+};
+
+function parseRequest(input) {
+  const s = input.replace(/[\s.,!?~]/g, '').replace(/^(헤이)?(리치미니|리치|미니)(야|아)?/, '');
+  if (/아파|통증|아프|다쳤|저려/.test(s)) return {kind: 'pain'};
+  if (/다음에할게|하지마|하지말|안할래|안할게|아니야|됐어|싫어/.test(s)) return {kind: 'cancel'};
+  if (/다시말|한번더말|뭐라고|다시들려|못들었/.test(s)) return {kind: 'repeat'};
+  if (/다른거|다른걸|다른동작|다른스트레칭|다음동작|하나더|또추천|^다음$/.test(s)) return {kind: 'another'};
+  if (/그만|중단|멈춰|정지|중지|잠깐쉬|쉴래/.test(s)) return {kind: 'pause'};
+  if (/리셋|초기화|처음부터/.test(s)) return {kind: 'reset'};
+  if (/얼마.*남|몇분.*남|남은시간|타이머상태|얼마나했|몇분째/.test(s)) return {kind: 'remaining'};
+  if (/일정|스케줄|할일|약속/.test(s)) return {kind: /추가|등록|만들/.test(s) ? 'add' : 'schedule'};
+  if (/몇시|현재시간|지금시간/.test(s)) return {kind: 'time'};
+  if (/며칠|무슨요일|몇월|오늘날짜|무슨날/.test(s)) return {kind: 'date'};
+  if (/카메라.*(꺼|끄|종료)/.test(s)) return {kind: 'cameraOff'};
+  if (/다시보정|자세보정/.test(s)) return {kind: 'calibrate'};
+  if (/자세|잘앉|구부정|나보여/.test(s)) return {kind: 'posture'};
+  if (/앉아|착석|앉은지/.test(s)) return {kind: 'seated'};
+  if (/목말|물마|물한|수분|^물$/.test(s)) return {kind: 'water'};
+  const part = s.match(/어깨|손목|손가락|발목|종아리|목이|목좀|목풀|목스트|^목$|등이|등좀|등스트|^등$|가슴/);
+  if (part || /스트레[칭치]|스트래칭|몸좀풀|몸풀|뻐근|기지개|찌뿌둥|운동추천/.test(s)) {
+    const area = part?.[0].replace(/손가락/, '손목').replace(/종아리/, '발목');
+    return {kind: 'stretch', index: moves.findIndex(([name]) => area?.startsWith(name))};
+  }
+  if (/집중이안|집중안|하기싫|막막|막혔|손에안잡/.test(s)) return {kind: 'stuck'};
+  if (/몇분|몇시간/.test(s)) return {kind: 'remaining'};
+  const duration = s.match(/(\d+|이십오|십오|사십오|이십|삼십|사십|오십|육십|구십|십|오|한|일|이|삼)분/);
+  if (duration && /집중|타이머|공부|시작|맞춰|재줘|작업|설정/.test(s)) {
+    const minutes = koreanMinutes[duration[1]] ?? Number(duration[1]);
+    return {kind: 'start', minutes};
+  }
+  if (/한시간|1시간/.test(s) && /집중|타이머|공부|시작/.test(s)) return {kind: 'start', minutes: /반|30분/.test(s) ? 90 : 60};
+  if (/이어|재개|다시시작|계속할/.test(s)) return {kind: 'resume'};
+  if (/시작|집중할|공부하자|^집중$/.test(s)) return {kind: 'start'};
+  if (/도움|할수있|뭐할줄|사용법|뭐라고하면/.test(s)) return {kind: 'help'};
+  if (/굿나잇|잘자|퇴근|집갈|오늘은여기까지/.test(s)) return {kind: 'bye'};
+  if (/고마|감사|덕분/.test(s)) return {kind: 'thanks'};
+  if (/졸려|졸리|피곤|지쳤|힘들/.test(s)) return {kind: 'tired'};
+  if (/응원|잘할수|긴장|떨려|파이팅|화이팅/.test(s)) return {kind: 'cheer'};
+  if (/다했|끝냈|성공했|해냈|칭찬/.test(s)) return {kind: 'done'};
+  if (/이름|누구|소개해|뭐하는/.test(s)) return {kind: 'name'};
+  if (/심심|놀자|재밌|퀴즈|수수께끼/.test(s)) return {kind: 'quiz'};
+  if (/정답|답알려|모르겠|몰라/.test(s)) return {kind: 'answer'};
+  if (/^응$|^네$|^그래|^좋아|^그렇게해|^해줘$/.test(s)) return {kind: 'yes'};
+  if (/안녕|반가|하이|좋은아침|뭐해|^$/.test(s)) return {kind: 'hello'};
+  return {kind: 'unknown'};
+}
+
+function speechCommand(text) {
+  const kind = parseRequest(text).kind;
+  return kind === 'unknown' ? null : kind;
+}
+
+function createConversation() {
+  let lastMove = -1;
+  let pending = null;
+  let lastReply;
+  let greeting = 0;
+  const greetings = ['안녕하세요. 오늘은 뭘 같이 해 볼까요?', '네, 듣고 있어요. 잠깐 쉬었다 갈까요?', '여기 있어요. 오늘 하루는 어땠어요?'];
+
+  return (input, state) => {
+    let request = parseRequest(input);
+    if (request.kind === 'repeat' && lastReply) return {...lastReply, action: undefined};
+    if (request.kind === 'yes' && pending) request = pending;
+    const previous = pending;
+    pending = null;
+    const reply = (text, event = 'voice', extra = {}) => {
+      lastReply = {text, event, ...extra};
+      return lastReply;
+    };
+    const offer = (text, next) => {
+      pending = next;
+      return reply(text, 'voice', {choices: ['응', '다음에 할게']});
+    };
+
+    switch (request.kind) {
+      case 'hello': return reply(greetings[greeting++ % greetings.length]);
+      case 'name': return reply('저는 리치 미니예요. 옆에서 시간을 봐 드리고, 가끔은 같이 기지개도 켜요.');
+      case 'thanks': return reply('저도 같이하니까 좋네요. 필요할 때 또 불러 주세요.');
+      case 'bye': return reply('오늘도 고생 많았어요. 내일 할 일은 내일의 우리한테 맡겨요.');
+      case 'cancel': return reply('알겠어요. 필요하면 다시 불러 주세요.');
+      case 'pain': return reply('아프면 동작을 멈춰 주세요. 통증이 계속되면 전문가와 상담해 보세요.');
+      case 'tired': return offer('많이 피곤하군요. 잠깐 손을 내려놓고 어깨부터 풀어 볼까요?', {kind: 'stretch', index: 0});
+      case 'stuck': return offer('딱 한 가지부터 해 봐요. 우선 오 분만 시간을 재 드릴까요?', {kind: 'start', minutes: 5});
+      case 'cheer': return reply('완벽하게 하려고 애쓰지 않아도 돼요. 일단 한 줄만 같이 시작해 봐요.');
+      case 'done': return reply('해냈네요! 잠깐 멈춰서, 오늘 끝낸 일을 하나 적어 두면 어때요?');
+      case 'quiz':
+        pending = {kind: 'answer'};
+        return reply('가벼운 퀴즈 하나 낼게요. 컴퓨터가 제일 좋아하는 간식은 뭘까요?', 'voice', {choices: ['정답 알려 줘']});
+      case 'answer': return reply(previous?.kind === 'answer' ? '바로 쿠키예요. 브라우저에 잔뜩 저장해 두잖아요.' : '궁금한 걸 다시 한번 이야기해 주실래요?');
+      case 'time': return reply(state.now.toLocaleTimeString('ko-KR', {hour:'numeric', minute:'2-digit'}) + '예요.');
+      case 'date': return reply('오늘은 ' + state.now.toLocaleDateString('ko-KR', {month:'long', day:'numeric', weekday:'long'}) + '이에요.');
+      case 'schedule': {
+        if (!state.items.length) return reply('아직 등록한 일정이 없어요. 아래에서 추가해 볼까요?');
+        const now = state.now.toTimeString().slice(0, 5);
+        const next = state.items.find(i => i.time >= now);
+        const item = next || state.items[0];
+        const when = (next ? '오늘 ' : '내일 ') + item.time;
+        return reply(when + ' · ' + item.title, 'schedule', {spoken: when + '에 일정이 있어요. 화면을 확인해 주세요.'});
+      }
+      case 'add': return reply('시간과 일정 이름을 입력해 주세요.', 'voice', {action: 'add'});
+      case 'remaining': {
+        const seconds = Math.ceil(state.remaining / 1000);
+        if (!seconds) return reply('집중 시간이 끝났어요. 잠깐 쉬어요.');
+        if (!state.running && state.remaining === state.duration) return reply('아직 타이머를 시작하지 않았어요.');
+        const minutes = Math.floor(seconds / 60);
+        const left = [minutes && minutes + '분', seconds % 60 && seconds % 60 + '초'].filter(Boolean).join(' ');
+        return reply((state.running ? '' : '지금은 잠시 멈췄어요. ') + left + ' 남았어요.');
+      }
+      case 'start':
+      case 'resume': {
+        const minutes = request.minutes;
+        if (minutes !== undefined && !(minutes >= 1 && minutes <= 180)) return reply('집중 시간은 1분부터 180분까지 정할 수 있어요.');
+        const inProgress = state.running || (state.remaining > 0 && state.remaining < state.duration);
+        if (inProgress && minutes && !request.confirmed) {
+          return offer('지금 타이머를 초기화하고 ' + minutes + '분으로 다시 시작할까요?', {...request, confirmed:true});
+        }
+        if (state.running && !minutes) return reply('이미 시간을 재고 있어요. 남은 시간을 물어보셔도 돼요.');
+        return reply(minutes ? minutes + '분 동안 집중해 봐요. 끝나면 알려 드릴게요.' :
+          inProgress ? '좋아요. 멈춘 데서 이어 갈게요.' : '시간은 제가 볼게요. 시작해 볼까요?', 'focus', {action:'start', minutes});
+      }
+      case 'pause': return state.running ? reply('타이머를 멈췄어요. 편하게 쉬어요.', 'ready', {action:'pause'}) : reply('지금은 타이머가 멈춰 있어요.');
+      case 'reset': return reply('타이머를 처음으로 돌려놨어요.', 'ready', {action:'reset'});
+      case 'cameraOff': return reply('카메라를 껐어요.', 'ready', {action:'cameraOff'});
+      case 'calibrate': return state.camera ? reply('정면을 잠깐 봐 주세요. 기준 자세를 다시 잡을게요.', 'posture', {action:'calibrate'}) : reply('먼저 카메라를 켜 주세요.');
+      case 'posture':
+        if (!state.camera) return reply('카메라를 켜 주시면 처음 앉은 자세와 비교해 드릴게요.');
+        if (!state.visible) return reply('지금은 얼굴과 양쪽 어깨가 잘 안 보여요.');
+        if (!state.calibrated) return reply('지금 기준 자세를 잡고 있어요. 잠깐만 정면을 봐 주세요.');
+        return reply(state.changed ? '처음보다 고개 위치가 달라졌어요. 어깨에 힘을 빼 볼까요?' : '지금은 처음 앉았을 때와 비슷해요.', 'posture');
+      case 'seated':
+        if (!state.visible || state.seated == null) return reply('착석 시간은 골반과 무릎까지 보여야 잴 수 있어요.');
+        if (!state.seated) return reply('지금은 앉아 있는 자세로 보이지 않아요.');
+        return reply(state.seconds < 60 ? '앉아 있는 걸 확인한 지 아직 일 분이 안 됐어요.' : '약 ' + Math.floor(state.seconds / 60) + '분째 앉아 계세요.');
+      case 'water': return reply('잠깐 물 한 모금 마시고 할까요?', 'water');
+      case 'another':
+      case 'stretch': {
+        lastMove = request.index >= 0 ? request.index : (lastMove + 1) % moves.length;
+        const [area, message] = moves[lastMove];
+        return reply(message, 'stretch', {area, choices:['다른 동작', '다시 말해 줘', '다 했어']});
+      }
+      default: return reply('스트레칭을 추천하거나 시간을 재 드릴 수 있어요. 뭘 해 볼까요?', 'voice',
+        {choices:['스트레칭 추천해 줘', '25분만 집중할래', '다음 일정은?', '응원해 줘']});
+    }
+  };
+}
+
 let audio;
 
 function enableSound() {
@@ -1015,19 +1390,211 @@ function chime() {
   }
 }
 
-function speechCommand(text) {
-  if (/스트레칭|기지개/.test(text)) return 'stretch';
-  if (/물|수분/.test(text)) return 'water';
-  if (/자세|어깨/.test(text)) return 'posture';
-  if (/멈춰|정지|중지/.test(text)) return 'pause';
-  if (/시작|집중/.test(text)) return 'start';
-  if (/안녕/.test(text)) return 'voice';
-  return null;
+function playSamples(samples, sampleRate) {
+  enableSound();
+  if (!audio) throw Error('Web Audio unavailable');
+  const buffer = audio.createBuffer(1, samples.length, sampleRate);
+  buffer.copyToChannel(samples, 0);
+  const source = audio.createBufferSource();
+  source.buffer = buffer;
+  source.connect(audio.destination);
+  source.start();
+  return source;
+}
+
+
+function koreanVoices(list) {
+  const quality = v => {
+    if (/natural|neural|premium|자연스러운|고급/i.test(v.name)) return 4;
+    if (/enhanced|google|개선/i.test(v.name)) return 3;
+    return v.default ? 2 : 1;
+  };
+  return list.filter(v => /^ko(?:[-_]|$)/i.test(v.lang)).sort((a,b) => quality(b) - quality(a));
+}
+
+function synthesisWorker() {
+  const base = 'https://huggingface.co/supertone-oss-archive/supertonic-3/resolve/aafc6e32416a594460b32413efc49d7fe4ce6d46/';
+  const cdn = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/';
+  let ort, indexer, config;
+  const models = {};
+  const styles = new Map();
+
+  async function asset(file) {
+    const res = await fetch(base + file);
+    if (!res.ok) throw Error(file);
+    if (file.endsWith('.json')) return res.json();
+    const bytes = new Uint8Array(await res.arrayBuffer());
+    return ort.InferenceSession.create(bytes, {executionProviders:['wasm']});
+  }
+
+  async function load() {
+    ort = await import(cdn + 'ort.wasm.min.mjs');
+    ort.env.wasm.numThreads = 1;
+    ort.env.wasm.wasmPaths = cdn;
+    config = await asset('onnx/tts.json');
+    indexer = await asset('onnx/unicode_indexer.json');
+    for (const key of ['duration_predictor', 'text_encoder', 'vector_estimator', 'vocoder']) {
+      models[key] = await asset('onnx/' + key + '.onnx');
+    }
+  }
+
+  const floats = (values, shape) => new ort.Tensor('float32', Float32Array.from(values), shape);
+  const mask = n => floats(new Float32Array(n).fill(1), [1, 1, n]);
+  const scalar = value => floats([value], [1]);
+
+  async function synthesize(text, speaker, speed) {
+    if (!styles.has(speaker)) {
+      const preset = await asset('voice_styles/' + speaker + '.json');
+      const tensor = field => floats(field.data.flat(Infinity), field.dims);
+      styles.set(speaker, {style_dp: tensor(preset.style_dp), style_ttl: tensor(preset.style_ttl)});
+    }
+    const {style_dp, style_ttl} = styles.get(speaker);
+    const chars = Array.from('<ko>' + text.trim().normalize('NFKD') + '</ko>');
+    const ids = BigInt64Array.from(chars, c => BigInt(indexer[c.codePointAt(0)] ?? -1));
+    const text_ids = new ort.Tensor('int64', ids, [1, ids.length]);
+    const text_mask = mask(ids.length);
+    const {duration} = await models.duration_predictor.run({text_ids, text_mask, style_dp});
+    const {text_emb} = await models.text_encoder.run({text_ids, text_mask, style_ttl});
+    const {sample_rate, base_chunk_size} = config.ae;
+    const {chunk_compress_factor, latent_dim} = config.ttl;
+    const length = Math.floor(sample_rate * duration.data[0] / speed);
+    if (!(length > 0 && length < 35 * sample_rate)) throw Error('Invalid duration');
+    const frames = Math.ceil(length / (base_chunk_size * chunk_compress_factor));
+    const channels = latent_dim * chunk_compress_factor;
+    const noise = new Float32Array(channels * frames);
+    for (let i = 0; i < noise.length; i++) {
+      noise[i] = Math.cos(Math.random() * Math.PI * 2) * Math.sqrt(-2 * Math.log(1 - Math.random()));
+    }
+    let latent = floats(noise, [1, channels, frames]);
+    const common = {text_emb, style_ttl, text_mask, latent_mask:mask(frames), total_step:scalar(5)};
+    for (let i = 0; i < 5; i++) {
+      const output = await models.vector_estimator.run({...common, noisy_latent:latent, current_step:scalar(i)});
+      latent = output.denoised_latent;
+    }
+    const {wav_tts} = await models.vocoder.run({latent});
+    return wav_tts.data.slice(0, length);
+  }
+
+  let ready;
+  let latest;
+  let running = false;
+  self.onmessage = async ({data}) => {
+    latest = data;
+    if (running) return;
+    running = true;
+    try {
+      ready ??= load();
+      await ready;
+      while (latest) {
+        const job = latest;
+        latest = null;
+        if (!job.text) continue;
+        const samples = await synthesize(job.text, job.speaker, job.speed);
+        self.postMessage({id:job.id, samples, rate:config.ae.sample_rate}, [samples.buffer]);
+      }
+    } catch {
+      self.postMessage({failed:true});
+    } finally {
+      running = false;
+    }
+  };
+}
+
+function createSpeaker(select, speed, status) {
+  const engine = window.speechSynthesis;
+  let available = [];
+  let output;
+  let worker;
+  let serial = 0;
+  let timeout;
+  let lastText = '';
+
+  function refreshVoices() {
+    available = koreanVoices(engine?.getVoices?.() || []);
+    if (!select.replaceChildren || typeof Option === 'undefined') return;
+    const previous = select.value;
+    const label = available[0] ? '자동 · ' + available[0].name : '브라우저 기본 음성';
+    select.replaceChildren(new Option(label, 'auto'));
+    for (const v of available) select.add(new Option(v.name, 'voice:' + v.voiceURI));
+    for (const id of ['F1', 'F2', 'M1', 'M2']) select.add(new Option('Supertonic 3 · ' + id, id));
+    if ([...select.options].some(o => o.value === previous)) select.value = previous;
+  }
+
+  function stop() {
+    serial++;
+    lastText = "";
+    clearTimeout(timeout);
+    engine?.cancel();
+    output?.stop();
+    output = null;
+    worker?.postMessage({id:serial});
+  }
+
+  function systemVoice(text) {
+    if (!engine) {
+      status.textContent = '이 기기에서 사용할 수 있는 기본 음성이 없어요.';
+      return;
+    }
+    const line = new SpeechSynthesisUtterance(text);
+    line.lang = 'ko-KR';
+    line.rate = Number(speed.value) || .96;
+    const chosen = available.find(v => select.value === 'voice:' + v.voiceURI) || available[0];
+    if (chosen) line.voice = chosen;
+    engine.speak(line);
+  }
+
+  function unload() {
+    worker?.terminate();
+    worker = null;
+    clearTimeout(timeout);
+  }
+
+  function fallback() {
+    unload();
+    select.value = 'auto';
+    status.textContent = '모델을 불러오지 못해 기기 음성으로 전환했어요.';
+    if (lastText) systemVoice(lastText);
+  }
+
+  function speak(text) {
+    stop();
+    lastText = text;
+    if (!/^[FM][12]$/.test(select.value)) return systemVoice(text);
+    try {
+      enableSound();
+      if (!worker) {
+        const blob = new Blob(['(' + synthesisWorker.toString() + ')()'], {type:'text/javascript'});
+        const url = URL.createObjectURL(blob);
+        worker = new Worker(url, {type:'module'});
+        URL.revokeObjectURL(url);
+        worker.onerror = fallback;
+        worker.onmessage = ({data}) => {
+          if (data.failed) return fallback();
+          if (data.id !== serial) return;
+          clearTimeout(timeout);
+          try {
+            output = playSamples(data.samples, data.rate);
+            status.textContent = 'Supertonic 3 사용 중';
+          } catch { fallback(); }
+        };
+        status.textContent = '음성 모델을 불러오고 있어요. 처음에는 시간이 걸려요.';
+      }
+      worker.postMessage({id:serial, text, speaker:select.value, speed:Number(speed.value) || .96});
+      timeout = setTimeout(fallback, 180000);
+    } catch { fallback(); }
+  }
+
+  refreshVoices();
+  engine?.addEventListener?.('voiceschanged', refreshVoices);
+  return {speak, stop, unload};
 }
 
 
 const $ = id => document.getElementById(id);
 const paths = {
+  eye: 'M2 12Q12-2 22 12Q12 26 2 12ZM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
+  tune: 'M3 7h5m4 0h9M3 17h10m4 0h4M12 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0M17 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0',
+  bell: 'M5 16Q6 15 6 9a6 6 0 0 1 12 0q0 6 2 7H5m4 3q3 5 6 0',
   mic: 'M9 5a3 3 0 0 1 6 0v7a3 3 0 0 1-6 0ZM5 11a7 7 0 1 0 14 0M12 18v4m-4 0h8',
   sheet: 'M4 3h16v18H4zM4 9h16M4 15h16M10 9v12',
   timer: 'M9 2h6m-3 0v3m7 2 2-2 M12 9v5l3 1 M21 14a9 9 0 1 1-18 0 9 9 0 1 1 18 0',
@@ -1058,14 +1625,28 @@ if (!$('gaze')) fetch('./scene.svg').then(r => r.text()).then(svg => {
 }).catch(() => $('robot').textContent = '로봇 그림을 불러올 수 없습니다.');
 
 const messages = {
-  posture: '고개와 어깨를 편안한 위치로 돌려 볼까요?',
+  posture: '어깨에 힘을 빼고 고개를 살짝 들어 볼까요?',
   stretch: '잠깐 일어나서 가볍게 몸을 풀어 봐요.',
-  water: '같이 물 한 모금 마실까요?',
-  focus: '좋아요. 집중할 동안 제가 시간을 볼게요.',
-  ready: '준비되면 집중을 시작해 주세요.',
-  voice: '이제 목소리로도 알려 드릴게요.'
+  water: '잠깐 물 한 모금 마시고 할까요?',
+  focus: '시간은 제가 볼게요. 편하게 집중하세요.',
+  ready: '준비되면 시작해요.',
+  voice: '제 목소리 잘 들리세요?'
 };
 const events = [];
+const speaker = createSpeaker($('speaker'), $('rate'), $('speechState'));
+let quietUntil = 0;
+$('voiceSettings').onclick = () => $('speechDialog').showModal();
+$('closeSpeech').onclick = () => $('speechDialog').close();
+$('speaker').onchange = () => {
+  speaker.stop();
+  const neural = /^[FM][12]$/.test($('speaker').value);
+  if (!neural) speaker.unload();
+  $('modelInfo').textContent = neural ?
+    '처음 재생할 때 약 400MB를 내려받아요. 이 탭 안에서 한국어 음성을 합성합니다.' :
+    '이 기기의 한국어 음성으로 안내해요.';
+  $('speechState').textContent = '';
+};
+$('preview').onclick = () => speaker.speak('안녕하세요. 저는 리치 미니예요. 잠깐 같이 쉬어 갈까요?');
 let voice = 'speechSynthesis' in window;
 document.addEventListener('click', () => {
   if ($('bell').checked) enableSound();
@@ -1076,7 +1657,8 @@ if (!voice) {
 }
 let lastStretch = -Infinity;
 
-function announce(event, text = messages[event]) {
+function announce(event, text = messages[event], spoken) {
+  quietUntil = Date.now() + Math.max(7000, text.length * 210);
   events.push(event);
   if (events.length > 500) events.shift();
   $('export').disabled = false;
@@ -1091,25 +1673,27 @@ function announce(event, text = messages[event]) {
   }
   if ($('bell').checked && ['schedule', 'stretch', 'water', 'posture'].includes(event)) chime();
   if (voice) {
-    speechSynthesis.cancel();
-    const spoken = event === 'schedule' ? '등록한 일정을 확인해 주세요.' : text;
-    const utterance = new SpeechSynthesisUtterance(spoken);
-    utterance.lang = 'ko-KR';
-    speechSynthesis.speak(utterance);
+    speaker.speak(spoken || (event === 'schedule' ? '지금 확인할 일정이 있어요.' : text));
   }
 }
 
 $('robot').addEventListener('animationend', e => {
   if (e.target.id === 'head') $('robot').classList.remove('active');
 });
-document.querySelectorAll('[data-event]').forEach(b => b.onclick = () => announce(b.dataset.event));
+document.querySelectorAll('[data-event]').forEach(button => {
+  button.onclick = () => {
+    if (button.dataset.event === 'stretch') respond('스트레칭 추천해 줘');
+    else if (button.dataset.event === 'posture' && current?.model) respond('지금 자세 어때?');
+    else announce(button.dataset.event);
+  };
+});
 $('voice').disabled = !('speechSynthesis' in window);
 $('voice').onclick = () => {
   voice = !voice;
   $('voice').setAttribute('aria-pressed', String(voice));
   $('voice').innerHTML = voice ? icon('sound') + '음성 켜짐' : icon('mute') + '음성 꺼짐';
   if (voice) announce('voice');
-  else speechSynthesis.cancel();
+  else speaker.stop();
 };
 $('export').onclick = () => {
   const link = document.createElement('a');
@@ -1150,7 +1734,7 @@ function tick() {
       deadline = null;
     }
     timerButton();
-    if (Date.now() - lastStretch > 30000) announce('stretch');
+    stretchBreak();
   } else renderTimer();
 }
 
@@ -1178,6 +1762,7 @@ let current = null;
 let monitor = new Monitor();
 
 function stopCamera(status = '머리와 어깨가 보이도록 앉아 주세요.') {
+  reminders.clearPresence();
   follow(null);
   const old = current;
   current = null;
@@ -1211,15 +1796,19 @@ function observe(session) {
       session.frame = video.currentTime;
       const points = session.model.detectForVideo(video, now).landmarks[0];
       pose = features(points, video.videoWidth / video.videoHeight);
-      follow(pose ? points[0] : null);
-      if (pose && !session.greeted) {
-        session.greeted = true;
-        announce('voice', '반가워요! 편하게 앉아서 잠깐 정면을 봐 주세요.');
-      }
+      const nose = points?.[0];
+      const seen = nose?.visibility >= .65 && nose.x >= 0 && nose.x <= 1 && nose.y >= 0 && nose.y <= 1;
+      follow(seen ? nose : null);
+      cameraMessage(seen);
     }
+    session.pose = pose;
+    session.observedAt = now;
     const result = monitor.update(pose, now, duration()/1000);
     $('status').textContent = result.label;
-    if (result.event && Date.now() - lastStretch > 30000) announce(result.event);
+    if (!listener && Date.now() > quietUntil && Date.now() - lastStretch > 30000) {
+      if (result.event === 'stretch') respond('스트레칭 추천해 줘');
+      if (result.event === 'posture') announce('posture');
+    }
   } catch {
     stopCamera('자세 분석이 중단됐어요. 카메라를 다시 켜 주세요.');
   }
@@ -1340,18 +1929,157 @@ function clock() {
   const time = pad(date.getHours()) + ':' + pad(date.getMinutes());
   $('clock').textContent = date.toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'short' }) + '  ' + time;
   const due = items.filter(i => i.time === time && i.last !== day);
-  if (due.length) {
+  if (due.length && Date.now() >= quietUntil && !listener && !eyeEnd && !(deadline && deadline - Date.now() < 12000)) {
     due.forEach(i => i.last = day);
     announce('schedule', due.length === 1 ? due[0].title + ' 시간이에요.' : time + ' 일정 ' + due.length + '개를 확인해 주세요.');
   }
 }
 
 refresh();
-clock();
 setInterval(clock, 1000);
 
-let listener;
-$('talk').onclick = async () => {
+const defaultChoices = ['스트레칭 추천해 줘', '지금 몇 분 남았어?', '다음 일정은?', '집중이 안 돼'];
+const reminders = new DeskReminders();
+const converse = createConversation();
+let listener = null;
+let preparingMic = false;
+let eyeEnd = 0;
+let checkIndex = 0;
+const prompts = [
+  '잠깐 화면에서 눈을 떼고, 멀리 있는 걸 바라볼까요?',
+  '어깨에 힘이 들어가 있진 않나요? 숨을 내쉬면서 툭 내려놔 봐요.',
+  '지금 하던 일은 잘돼 가요? 막히는 게 있으면 잠깐 쉬었다 해도 괜찮아요.',
+  '손에 힘을 살짝 풀고, 손가락을 쭉 펴 볼까요?'
+];
+
+function showChoices(labels) {
+  const buttons = labels.map(label => {
+    const button = document.createElement('button');
+    button.textContent = label;
+    button.onclick = () => respond(label);
+    return button;
+  });
+  $('choices').replaceChildren(...buttons);
+}
+
+function respond(input) {
+  const session = current;
+  const visible = !!session?.pose && !document.hidden && performance.now() - session.observedAt < 1200;
+  const reply = converse(input, {
+    running: !!deadline, remaining, duration: duration(), items, now: new Date(),
+    camera: !!session?.model, visible, seated: session?.pose?.seated,
+    seconds: monitor.seated, changed: monitor.changed > 0, calibrated: !!monitor.base
+  });
+  switch (reply.action) {
+    case 'start':
+      if (reply.minutes) {
+        const menu = $('duration');
+        const option = reply.minutes + '분';
+        if (![...menu.options].some(o => o.value === option)) menu.add(new Option(option, option));
+        menu.value = option;
+        remaining = duration();
+      }
+      if (!remaining) remaining = duration();
+      deadline = Date.now() + remaining;
+      timerButton();
+      break;
+    case 'pause':
+      remaining = Math.max(0, deadline - Date.now());
+      deadline = null;
+      timerButton();
+      break;
+    case 'reset':
+      deadline = null;
+      remaining = duration();
+      timerButton();
+      break;
+    case 'cameraOff': stopCamera(); break;
+    case 'calibrate': monitor = new Monitor(); break;
+    case 'add': $('editor').showModal(); break;
+  }
+  announce(reply.event, reply.text, reply.spoken);
+  showChoices(reply.choices || defaultChoices);
+}
+
+function chatOpen(open) {
+  $('conversation').hidden = !open;
+  $('talk').setAttribute('aria-expanded', String(open));
+  if (open) showChoices(defaultChoices);
+  else listener?.abort();
+}
+
+$('talk').onclick = () => chatOpen($('conversation').hidden);
+$('chatForm').onsubmit = event => {
+  event.preventDefault();
+  const input = $('question').value.trim();
+  if (!input) return;
+  listener?.abort();
+  $('question').value = '';
+  respond(input);
+};
+
+function stretchBreak() {
+  const move = converse('스트레칭 추천해 줘', {});
+  announce('stretch', '집중 시간이 끝났어요. ' + move.text);
+  showChoices(move.choices);
+}
+
+function cameraMessage(visible) {
+  const now = Date.now();
+  const quiet = listener || now < quietUntil || eyeEnd || reminders.queue.length;
+  const request = reminders.observe(visible, now, quiet);
+  if (request === 'hello') announce('voice', '반가워요. 여기서 같이 집중해 봐요.');
+  if (request === 'return') announce('voice', '다시 오셨네요. 하던 일부터 천천히 이어 가요.');
+  if (request === 'checkIn') announce('voice', prompts[checkIndex++ % prompts.length]);
+}
+
+$('checkIn').onchange = () => reminders.setCamera($('checkIn').value, Date.now());
+
+function setHabit(name, enabled, interval) {
+  reminders.set(name, enabled ? interval : 0, Date.now());
+  if (name === 'eyes') eyeEnd = 0;
+  updateHabits();
+}
+
+$('eyes').onchange = () => setHabit('eyes', $('eyes').checked, 20);
+$('drink').onchange = $('drinkInterval').onchange = () => {
+  setHabit('water', $('drink').checked, Number($('drinkInterval').value));
+};
+
+function updateHabits() {
+  const now = Date.now();
+  reminders.collect(now);
+  const next = (key, off) => {
+    if (reminders.queue.includes(key)) return '곧 알려 드릴게요';
+    const timer = reminders.timers.get(key);
+    if (!timer) return off;
+    const minutes = Math.max(1, Math.ceil((timer.due - now) / 60000));
+    return minutes + '분 뒤 알림';
+  };
+  $('eyeStatus').textContent = eyeEnd ? '눈 휴식 · ' + Math.max(0, Math.ceil((eyeEnd - now) / 1000)) + '초' :
+    next('eyes', '20분마다 · 20초 휴식');
+  $('waterStatus').textContent = next('water', '알림 꺼짐');
+  if (listener || now < quietUntil || (deadline && deadline - now < 12000)) return;
+  if (eyeEnd) {
+    if (now >= eyeEnd) {
+      if (now - eyeEnd < 30000) announce('voice', '이제 천천히 눈을 떠 보세요.');
+      eyeEnd = 0;
+    }
+    return;
+  }
+  const habit = reminders.queue.shift();
+  if (habit === 'eyes') {
+    eyeEnd = now + 20000;
+    announce('ready', '잠깐 눈을 감고 쉬어 볼까요? 이십 초 뒤에 알려 드릴게요.');
+  } else if (habit === 'water') {
+    announce('water');
+  }
+}
+
+setInterval(updateHabits, 1000);
+
+$('mic').onclick = async () => {
+  if (preparingMic) return;
   if (listener) return listener.abort();
   const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!Recognition) {
@@ -1360,44 +2088,40 @@ $('talk').onclick = async () => {
   }
   const recognition = new Recognition();
   if ('processLocally' in recognition && typeof Recognition.available === 'function') {
+    preparingMic = true;
     const local = await Recognition.available({langs: ['ko-KR'], processLocally: true}).catch(() => 'unavailable');
+    preparingMic = false;
+    if ($('conversation').hidden) return;
     if (local === 'available') recognition.processLocally = true;
   }
   if (!recognition.processLocally && !window.confirm('이 브라우저는 음성을 외부 음성 인식 서비스에 보낼 수 있습니다. 한 번만 마이크를 사용할까요?')) {
     return;
   }
-  window.speechSynthesis?.cancel();
+  speaker.stop();
   recognition.lang = 'ko-KR';
   recognition.continuous = false;
   recognition.onresult = event => {
-    const command = speechCommand(event.results[0][0].transcript);
-    if (command === 'start' || command === 'pause') {
-      if (!!deadline !== (command === 'start')) $('start').click();
-      if (command === 'pause') announce('ready', '잠시 쉬어 가요.');
-      else if (deadline && events.at(-1) !== 'focus') announce('focus');
-    } else if (command) {
-      announce(command, command === 'voice' ? '안녕하세요! 오늘도 만나서 반가워요.' : messages[command]);
-    } else {
-      announce('ready', '집중 시작, 정지, 물 마시기, 자세, 스트레칭 중에 골라 주세요.');
-    }
+    respond(event.results[0][0].transcript);
   };
-  recognition.onerror = () => {
-    $('message').textContent = '마이크 권한과 한국어 음성 인식 지원을 확인해 주세요.';
+  recognition.onerror = e => {
+    if (e.error === 'aborted') return;
+    $('message').textContent = '잘 듣지 못했어요. 다시 말씀하시거나 아래에 적어 주세요.';
   };
   recognition.onspeechend = () => $('robot').classList.remove('listening');
   recognition.onend = () => {
     $('robot').classList.remove('listening');
     listener = null;
-    $('talk').innerHTML = icon('mic') + '말 걸기';
-    $('talk').setAttribute('aria-label', '말 걸기');
+    $('mic').setAttribute('aria-pressed', 'false');
+    $('mic').setAttribute('aria-label', '음성 입력');
+    if ($('message').textContent.startsWith('듣고 있어요')) $('message').textContent = '다시 이야기할까요?';
   };
   try {
     recognition.start();
     listener = recognition;
     $('robot').classList.add('listening');
-    $('message').textContent = '듣고 있어요. “집중 시작”이라고 말해 보세요.';
-    $('talk').textContent = '듣기 중지';
-    $('talk').setAttribute('aria-label', '듣기 중지');
+    $('message').textContent = '듣고 있어요. 편하게 말씀해 주세요.';
+    $('mic').setAttribute('aria-pressed', 'true');
+    $('mic').setAttribute('aria-label', '듣기 중지');
   } catch {
     $('message').textContent = '마이크를 시작할 수 없어요. 아래 버튼을 눌러 주세요.';
   }
@@ -1510,6 +2234,8 @@ $('unlink').onclick = () => {
   $('syncBar').hidden = true;
   $('connectForm').reset();
 };
+
+clock();
 </script>
 </head>
 <body>
@@ -1525,6 +2251,7 @@ $('unlink').onclick = () => {
     Reachy Mini
   </div>
   <time id="clock"></time>
+  <button id="voiceSettings" title="목소리 설정" aria-label="목소리 설정"><i data-icon="tune"></i></button>
   <button id="voice" aria-pressed="true"><i data-icon="sound"></i><span>음성 켜짐</span></button>
 </div></header>
 <main class="wrap">
@@ -1532,60 +2259,181 @@ $('unlink').onclick = () => {
     <section class="stage" aria-label="가상 리치 미니">
       <div id="robot" role="img" aria-label="책상 위의 가상 리치 미니"><svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 600 427" width="600" height="427" aria-hidden="true">
   <defs>
-    <linearGradient id="warmWall" x1="0" y1=".15" x2=".95" y2=".3">
-      <stop stop-color="#9b7b52"/>
-      <stop offset=".45" stop-color="#a18158"/>
-      <stop offset="1" stop-color="#a3835a"/>
+    <radialGradient id="evening" cx=".56" cy=".86" r=".9">
+      <stop stop-color="#ffdaa0"/>
+      <stop offset=".47" stop-color="#c49259"/>
+      <stop offset=".82" stop-color="#895629"/>
+      <stop offset="1" stop-color="#593111"/>
+    </radialGradient>
+    <linearGradient id="alcove">
+      <stop stop-color="#60351b"/>
+      <stop offset=".4" stop-color="#3e1d0a"/>
+      <stop offset=".48" stop-color="#6e401f"/>
+      <stop offset="1" stop-color="#341b0b"/>
     </linearGradient>
-    <linearGradient id="shoulder">
-      <stop stop-color="#ad8b5e"/>
-      <stop offset=".45" stop-color="#97784c"/>
-      <stop offset="1" stop-color="#816037"/>
+    <linearGradient id="oak" x2=".07" y2="1">
+      <stop stop-color="#885125"/>
+      <stop offset=".3" stop-color="#60300f"/>
+      <stop offset="1" stop-color="#341b0b"/>
     </linearGradient>
-    <clipPath id="wires">
-      <path d="M239 13H252L263 155H242ZM341 4H355L369 154H350Z"/>
-    </clipPath>
-    <clipPath id="shell">
-      <path d="M224 182Q225 158 251 156C280 151 328 147 353 151Q374 154 375 180L377 208Q378 234 361 240C334 249 303 240 266 246Q228 251 225 228Q221 207 224 182Z"/>
-    </clipPath>
-    <clipPath id="leftWire">
-      <path d="M243 16h6l4 106 6 8 1 25-12 1-4-29z"/>
-    </clipPath>
-    <clipPath id="rightWire">
-      <path d="M345 8h7l8 110 5 5 1 32-12-2-4-31 4-7z"/>
-    </clipPath>
-    <image id="photo" width="600" height="427" xlink:href="data:image/webp;base64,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"/>
-  </defs>
-  <use xlink:href="#photo"/>
-  <g id="rig" display="none">
-    <g clip-path="url(#wires)"><use xlink:href="#photo" x="-23"/></g>
-    <path fill="url(#warmWall)" d="M220 186Q219 151 258 149Q301 144 349 147Q380 147 380 188L381 216Q383 247 342 246L266 249Q220 254 220 221Z"/>
-    <path fill="url(#shoulder)" d="M252 250Q291 226 344 249L337 253Q292 248 263 254Z"/>
-    <g id="gaze">
-      <g id="head">
-        <g id="left"><use clip-path="url(#leftWire)" xlink:href="#photo"/></g>
-        <g id="right"><use clip-path="url(#rightWire)" xlink:href="#photo"/></g>
-        <use clip-path="url(#shell)" xlink:href="#photo"/>
+    <linearGradient id="pot">
+      <stop stop-color="#361c0e"/>
+      <stop offset=".63" stop-color="#77441e"/>
+      <stop offset="1" stop-color="#c08a49"/>
+    </linearGradient>
+    <linearGradient id="porcelain" x1="0" y1=".45" x2="1" y2=".55">
+      <stop stop-color="#e7ba83"/>
+      <stop offset=".054" stop-color="#ffe4b6"/>
+      <stop offset=".15" stop-color="#edc68f"/>
+      <stop offset=".37" stop-color="#d6ab75"/>
+      <stop offset=".69" stop-color="#ba8b54"/>
+      <stop offset=".91" stop-color="#8e6034"/>
+      <stop offset="1" stop-color="#623815"/>
+    </linearGradient>
+    <radialGradient id="shade" cx=".4" cy=".23" r=".81">
+      <stop stop-color="#fff5d8" stop-opacity=".23"/>
+      <stop offset=".7" stop-color="#f4ba79" stop-opacity="0"/>
+      <stop offset="1" stop-color="#3e1900" stop-opacity=".64"/>
+    </radialGradient>
+    <linearGradient id="edge" x2=".1" y2="1">
+      <stop stop-color="#fff9e2" stop-opacity=".54"/>
+      <stop offset=".45" stop-color="#ffdcab" stop-opacity=".04"/>
+      <stop offset=".86" stop-color="#6f3604" stop-opacity=".18"/>
+      <stop offset="1" stop-color="#3f1600" stop-opacity=".52"/>
+    </linearGradient>
+    <radialGradient id="lens" cx=".45" cy=".46" r=".57">
+      <stop stop-color="#1a0d06"/>
+      <stop offset=".45" stop-color="#080605"/>
+      <stop offset=".66" stop-color="#211108"/>
+      <stop offset=".76" stop-color="#352015"/>
+      <stop offset=".85" stop-color="#0d0806"/>
+      <stop offset="1" stop-color="#1c0d06"/>
+    </radialGradient>
+    <radialGradient id="glint">
+      <stop stop-color="#ffcf85" stop-opacity=".72"/>
+      <stop offset="1" stop-color="#f88f28" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="wire">
+      <stop stop-color="#351a0a"/>
+      <stop offset=".44" stop-color="#a16835"/>
+      <stop offset="1" stop-color="#1e1109"/>
+    </linearGradient>
+    <filter id="roomBlur" x="-18%" y="-25%" width="136%" height="150%">
+      <feGaussianBlur stdDeviation="4.4"/>
+    </filter>
+    <filter id="soft"><feGaussianBlur stdDeviation="1.55"/></filter>
+    <filter id="contact" x="-50%" y="-150%" width="200%" height="400%">
+      <feGaussianBlur stdDeviation="3"/>
+    </filter>
+    <path id="torso" d="M266 242C238 252 226 288 224 333C222 371 221 403 234 427C241 442 264 445 299 445C348 445 369 435 379 407C390 375 385 317 375 288C368 265 348 246 328 242Q298 236 266 242Z"/>
+    <path id="facePlate" d="M223 186C223 166 230 157 249 155C271 153 326 149 349 150C370 151 375 161 376 179L377 210C377 231 371 240 353 243C329 247 312 242 289 243C265 244 258 249 243 246C229 244 225 236 224 222Z"/>
+    <g id="glass">
+      <ellipse rx="23.5" ry="24.6" cy="1" fill="#ffdf9d" opacity=".43"/>
+      <ellipse rx="23" ry="24" fill="url(#lens)"/>
+      <ellipse rx="20" ry="21" fill="none" stroke="#765036" stroke-width=".6" opacity=".64"/>
+      <ellipse rx="17.5" ry="18.7" fill="#120b07"/>
+      <ellipse rx="14.2" ry="15.1" fill="#060505" stroke="#2a170e" stroke-width=".9"/>
+      <path d="M-18 -4Q-13 -21 4 -19" fill="none" stroke="#ffcb7f" opacity=".26" stroke-width="1.1"/>
+      <g class="reflections">
+        <ellipse cx="-3" cy="0" rx="15" ry="13" fill="url(#glint)" opacity=".72"/>
+        <path d="M-8 -7L-3 -8L-4 4L-9 5ZM-2 -8L2 -7L2 3L-2 4Z" fill="#ffcd89" opacity=".34" filter="url(#soft)"/>
+        <circle cx="-7" cy="-6" r="1.35" fill="#ffe3ae" opacity=".72"/>
+        <circle cx="5" cy="6" r=".95" fill="#edb26d"/>
       </g>
+    </g>
+    <g id="coil" fill="none" stroke-linecap="round">
+      <path d="M0 2V-26" stroke="#2a150c" stroke-width="3.5"/>
+      <path d="M-4 -25L4 -23L-4 -21L4 -19L-4 -17L4 -15L-4 -13L4 -11L-4 -9L4 -7L-4 -5L4 -3L-3 -1" stroke="#351909" stroke-width="1.75"/>
+      <path d="M-4 -25l6 1.5M-4 -21l6 1.5M-4 -17l6 1.5M-4 -13l6 1.5M-4 -9l6 1.5M-4 -5l6 1.5" stroke="#ca8c53" stroke-width=".7"/>
+    </g>
+    <path id="leaf" d="M0 0Q-8 -39 -40 -49Q-42 -10 0 0"/>
+  </defs>
+  <rect width="600" height="427" fill="url(#evening)"/>
+  <g filter="url(#roomBlur)">
+    <path d="M406 -12H623V440H411Z" fill="url(#alcove)"/>
+    <path d="M488 168V218M490 321V366" stroke="#271208" stroke-width="9"/>
+    <rect x="544" y="233" width="82" height="169" rx="6" fill="#170d07"/>
+    <rect x="557" y="245" width="68" height="136" fill="#0d0906"/>
+    <path d="M417 418Q417 348 449 352Q471 354 465 421" fill="url(#pot)"/>
+    <g stroke="#4f3512" stroke-width="3" fill="none">
+      <path d="M86 346Q102 266 155 221M93 334Q114 240 78 218M80 340Q42 261 19 256M86 323Q109 282 180 280"/>
+    </g>
+    <g fill="#30220e">
+      <use xlink:href="#leaf" transform="translate(80 307) rotate(-21) scale(1.4 .95)"/>
+      <use xlink:href="#leaf" transform="translate(111 271) rotate(75) scale(1.2)"/>
+      <use xlink:href="#leaf" transform="translate(89 270) rotate(23)"/>
+      <use xlink:href="#leaf" transform="translate(121 256) rotate(36) scale(.8)"/>
+      <use xlink:href="#leaf" transform="translate(65 292) rotate(24) scale(.76 1.25)"/>
+      <use xlink:href="#leaf" transform="translate(107 296) rotate(110) scale(1.2)"/>
+      <use xlink:href="#leaf" transform="translate(94 327) rotate(60) scale(.9)"/>
+      <use xlink:href="#leaf" transform="translate(48 287) rotate(-38)"/>
+      <use xlink:href="#leaf" transform="translate(57 305) rotate(-67)"/>
+      <use xlink:href="#leaf" transform="translate(29 266) rotate(-10) scale(.69)"/>
+      <use xlink:href="#leaf" transform="translate(88 322) rotate(-13)"/>
+    </g>
+    <path d="M35 319Q78 327 122 319L112 394H51Z" fill="url(#pot)"/>
+    <rect x="131" y="338" width="90" height="62" rx="5" fill="url(#pot)"/>
+    <path d="M152 350V390M173 349V390M208 353V391" stroke="#ffd899" stroke-width="9" opacity=".8"/>
+  </g>
+  <path d="M0 375Q274 390 600 427V446H0Z" fill="url(#oak)"/>
+  <ellipse cx="324" cy="427" rx="143" ry="11" fill="#32170b" filter="url(#contact)"/>
+  <g id="body">
+    <use xlink:href="#torso" fill="url(#porcelain)"/>
+    <use xlink:href="#torso" fill="url(#shade)"/>
+    <path d="M239 271Q222 303 225 381" fill="none" stroke="#fff0c7" stroke-width="2" opacity=".48" filter="url(#soft)"/>
+    <path d="M225 372Q305 379 384 370" fill="none" stroke="#5e3410" opacity=".25" stroke-width=".65"/>
+    <path d="M225 373Q305 380 384 371" fill="none" stroke="#ffe3b1" opacity=".33" stroke-width=".8"/>
+    <path d="M231 400Q234 416 239 421L237 409ZM354 398Q351 411 344 422L350 404Z" fill="#553117" opacity=".65"/>
+    <ellipse cx="301" cy="245" rx="46" ry="5" fill="#532202" opacity=".5" filter="url(#contact)"/>
+  </g>
+  <g id="gaze">
+    <g id="head">
+      <g id="left">
+        <path d="M253 156L251 128L248.5 125L245.6 20" fill="none" stroke="#392410" stroke-width="1.15"/>
+        <rect x="244.4" y="18" width="2.6" height="11" rx="1.2" fill="url(#wire)"/>
+        <use xlink:href="#coil" transform="translate(253 154) rotate(-5)"/>
+      </g>
+      <g id="right">
+        <path d="M359 156L358 121L356.5 117L349 11" fill="none" stroke="#38210e" stroke-width="1.15"/>
+        <rect x="348" y="10" width="2.6" height="11" rx="1.3" fill="url(#wire)" transform="rotate(-4 349 11)"/>
+        <use xlink:href="#coil" transform="translate(359 147) rotate(-3)"/>
+      </g>
+      <use xlink:href="#facePlate" fill="url(#porcelain)"/>
+      <use xlink:href="#facePlate" fill="url(#edge)"/>
+      <path d="M226 205Q218 155 256 156L315 152" fill="none" stroke="#ffe3ab" stroke-width="1.6" opacity=".55" filter="url(#soft)"/>
+      <path d="M279 197L317 195" stroke="#643917" stroke-width="7" opacity=".45" filter="url(#soft)"/>
+      <path d="M279 196L317 194" stroke="#26140b" stroke-width="5.6"/>
+      <path d="M283 194L314 192.8" stroke="#926337" stroke-width=".65"/>
+      <circle cx="307" cy="194.4" r="1.15" fill="#d9a366"/>
+      <use xlink:href="#glass" transform="translate(262 197)"/>
+      <use xlink:href="#glass" transform="translate(329 194) scale(.84 .8)"/>
     </g>
   </g>
 </svg>
 </div>
       <div class="bubble" aria-live="polite">
         <span class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
-        <span id="message">안녕하세요! 오늘도 함께 집중해 볼까요?</span>
+        <span id="message">안녕하세요. 오늘은 뭘 같이 해 볼까요?</span>
       </div>
       <div class="try">
         <button data-event="posture"><i data-icon="person"></i>자세 확인</button>
         <button data-event="stretch"><i data-icon="stretch"></i>스트레칭</button>
         <button data-event="water"><i data-icon="water"></i>물 마시기</button>
-        <button id="talk" aria-label="말 걸기" title="말 걸기"><i data-icon="mic"></i>말 걸기</button>
+        <button id="talk" aria-controls="conversation" aria-expanded="false" aria-label="대화하기" title="대화하기"><i data-icon="mic"></i>대화하기</button>
+      </div>
+      <div id="conversation" hidden>
+        <div id="choices"></div>
+        <form id="chatForm">
+          <button type="button" id="mic" aria-label="음성 입력" title="음성 입력"><i data-icon="mic"></i></button>
+          <input id="question" maxlength="120" autocomplete="off" aria-label="리치 미니에게 할 말" placeholder="예) 목이 뻐근해. 스트레칭 추천해 줘">
+          <button type="submit">보내기</button>
+        </form>
       </div>
     </section>
     <aside>
       <section class="card timer">
         <div class="row"><h2><i data-icon="timer"></i>집중 타이머</h2>
-          <select id="duration" aria-label="집중 시간"><option>10분</option><option>25분</option><option>30분</option><option selected>50분</option><option>60분</option><option>90분</option><option>1분</option></select>
+          <select id="duration" aria-label="집중 시간"><option>5분</option><option>10분</option><option>25분</option><option>30분</option><option selected>50분</option><option>60분</option><option>90분</option><option>1분</option></select>
         </div>
         <div class="dial">
           <svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="93" stroke="#ede4d7"/><circle id="ring" cx="100" cy="100" r="93" pathLength="100" stroke-dasharray="100" stroke-linecap="round" stroke="#ad7544"/></svg>
@@ -1601,11 +2449,28 @@ $('unlink').onclick = () => {
       <section class="card camera">
         <div class="row"><h2><i data-icon="cam"></i>자세 모니터링</h2><small class="pill" id="mode">꺼짐</small></div>
         <p id="status" role="status">머리와 어깨가 보이도록 앉아 주세요.</p>
+        <label class="inline">먼저 말 걸기
+          <select id="checkIn"><option value="auto">가끔</option><option value="10">10분마다</option><option value="20">20분마다</option><option value="30">30분마다</option><option value="60">1시간마다</option><option value="off">끄기</option></select>
+        </label>
         <video id="video" hidden autoplay muted playsinline></video>
         <div class="row"><button id="camera"><i data-icon="video"></i>카메라 켜기</button><button id="cal" hidden>다시 보정</button></div>
       </section>
     </aside>
   </div>
+  <section class="card habits">
+    <h2><i data-icon="bell"></i>휴식 알림</h2>
+    <div class="habit">
+      <i data-icon="eye"></i>
+      <label for="eyes">눈 휴식<small id="eyeStatus">20분마다 · 20초 휴식</small></label>
+      <input type="checkbox" role="switch" id="eyes" autocomplete="off">
+    </div>
+    <div class="habit">
+      <i data-icon="water"></i>
+      <label for="drink">물 마시기<small id="waterStatus">알림 꺼짐</small></label>
+      <select id="drinkInterval" aria-label="물 마시기 간격"><option value="20">20분</option><option value="30">30분</option><option value="45">45분</option><option selected value="60">1시간</option><option value="90">90분</option><option value="120">2시간</option></select>
+      <input type="checkbox" role="switch" id="drink" autocomplete="off">
+    </div>
+  </section>
   <section class="card schedule">
     <div class="row"><h2><i data-icon="calendar"></i>하루 일정</h2>
       <button id="sheet"><i data-icon="sheet"></i>Google 시트</button>
@@ -1620,6 +2485,14 @@ $('unlink').onclick = () => {
     <button id="export" disabled title="영상, 시각, 일정 내용을 제외한 동작 이름만 저장합니다."><i data-icon="download"></i>동작 기록 저장</button>
   </footer>
 </main>
+<dialog id="speechDialog">
+  <div class="row"><h2>목소리 설정</h2><button id="closeSpeech" aria-label="닫기"><i data-icon="x"></i></button></div>
+  <label>한국어 목소리<select id="speaker"><option value="auto">자동 선택</option></select></label>
+  <label>말하기 속도<select id="rate"><option value="0.85">천천히</option><option selected value="0.96">보통</option><option value="1.1">빠르게</option></select></label>
+  <small id="modelInfo">이 기기에서 쓸 수 있는 한국어 음성을 우선 사용해요.</small>
+  <button class="primary" id="preview">미리 듣기</button>
+  <p id="speechState" role="status"></p>
+</dialog>
 <dialog id="editor"><form id="form">
   <div class="row"><h2>일정 추가</h2><button id="cancel" type="button" aria-label="닫기"><i data-icon="x"></i></button></div>
   <label>매일 알릴 시간<input type="time" id="time" required></label>
